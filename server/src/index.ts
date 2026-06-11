@@ -1,0 +1,56 @@
+import express from 'express';
+import cors from 'cors';
+import { env } from './env';
+import { productRoutes } from './routes/productRoutes';
+import { orderRoutes } from './routes/orderRoutes';
+import { profileRoutes } from './routes/profileRoutes';
+import { uploadRoutes } from './routes/uploadRoutes';
+import { pushRoutes } from './routes/pushRoutes';
+import { shareRoutes } from './routes/shareRoutes';
+import { errorHandler } from './middleware/errorHandler';
+import { seedProducts } from './seed';
+
+const app = express();
+
+// One reverse-proxy hop (Render/Railway/Fly) so req.ip — and with it the
+// order rate limit — sees the real client address, not the proxy's.
+app.set('trust proxy', 1);
+
+// The configured origin, plus any localhost port so local dev never trips CORS.
+app.use(
+  cors({
+    origin: (origin, cb) =>
+      cb(null, !origin || origin === env.corsOrigin || /^http:\/\/localhost:\d+$/.test(origin)),
+  }),
+);
+app.use(express.json());
+
+app.get('/api/health', (_req, res) => {
+  res.json({ ok: true, service: 'numera-api' });
+});
+
+// Seed fake product listings (safe to call multiple times — skips if data exists)
+app.post('/api/seed', async (_req, res, next) => {
+  try {
+    const result = await seedProducts();
+    res.json(result);
+  } catch (err) {
+    next(err);
+  }
+});
+
+app.use('/api/products', productRoutes);
+app.use('/api/orders', orderRoutes);
+app.use('/api/profile', profileRoutes);
+app.use('/api/upload', uploadRoutes);
+app.use('/api/push', pushRoutes);
+
+// App-level: /s/:id share pages and /sitemap.xml live at the root.
+app.use(shareRoutes);
+
+app.use(errorHandler);
+
+app.listen(env.port, () => {
+  // eslint-disable-next-line no-console
+  console.log(`Numera API listening on http://localhost:${env.port}`);
+});

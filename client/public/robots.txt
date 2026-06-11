@@ -1,0 +1,6 @@
+User-agent: *
+Allow: /
+Disallow: /admin
+
+# After deploying, point crawlers at the product sitemap served by the API:
+# Sitemap: https://YOUR-API-DOMAIN/sitemap.xml
