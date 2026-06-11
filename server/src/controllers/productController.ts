@@ -108,3 +108,17 @@ export async function remove(req: Request, res: Response, next: NextFunction): P
     next(err);
   }
 }
+
+export async function reorder(req: Request, res: Response, next: NextFunction): Promise<void> {
+  try {
+    const { ids } = req.body as { ids?: unknown };
+    if (!Array.isArray(ids) || ids.some((id) => typeof id !== 'string')) {
+      res.status(400).json({ error: 'ids must be an array of strings' });
+      return;
+    }
+    await service.reorderProducts(ids as string[]);
+    res.status(204).end();
+  } catch (err) {
+    next(err);
+  }
+}

@@ -55,6 +55,16 @@ export const api = {
     );
   },
 
+  async reorderProducts(ids: string[]): Promise<void> {
+    await handle(
+      await fetch(`${config.apiUrl}/products/reorder`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', ...(await authHeader()) },
+        body: JSON.stringify({ ids }),
+      }),
+    );
+  },
+
   async placeOrder(input: OrderInput): Promise<Order> {
     return handle(
       // The auth header is optional — guests order too; logged-in customers

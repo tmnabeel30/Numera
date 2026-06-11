@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { Product, Category } from '../types';
 import { api } from '../lib/api';
 import { galleryOf, sizesOf, onSale, sizeOut } from '../lib/product';
@@ -20,15 +20,22 @@ export default function ItemList({
   const toast = useToast();
   const [search, setSearch] = useState('');
   const [filter, setFilter] = useState<Filter>('all');
+  const [ordered, setOrdered] = useState<Product[]>([]);
+  const dragId = useRef<string | null>(null);
+  const dragOver = useRef<string | null>(null);
+
+  // Use local ordered state when available (after a drag), otherwise fall back to server order.
+  const base = ordered.length === products.length ? ordered : products;
+  const isFiltering = search.trim() !== '' || filter !== 'all';
 
   const visible = useMemo(() => {
     const q = search.trim().toLowerCase();
-    return products.filter(
+    return base.filter(
       (p) =>
         (filter === 'all' || p.category === filter) &&
         (!q || p.name.toLowerCase().includes(q) || p.description?.toLowerCase().includes(q)),
     );
-  }, [products, search, filter]);
+  }, [base, search, filter]);
 
   /** Every list action surfaces its failure — a silent no-op looks like a bug. */
   async function attempt(action: () => Promise<unknown>) {
@@ -37,6 +44,36 @@ export default function ItemList({
       onChanged();
     } catch (err) {
       toast(err instanceof Error ? err.message : 'Could not save — check your internet and try again.');
+    }
+  }
+
+  function onDragStart(id: string) {
+    dragId.current = id;
+  }
+
+  function onDragEnter(id: string) {
+    dragOver.current = id;
+    if (!dragId.current || dragId.current === id) return;
+    setOrdered((prev) => {
+      const list = prev.length === products.length ? [...prev] : [...products];
+      const from = list.findIndex((p) => p.id === dragId.current);
+      const to = list.findIndex((p) => p.id === id);
+      if (from === -1 || to === -1) return list;
+      const [item] = list.splice(from, 1);
+      list.splice(to, 0, item);
+      return list;
+    });
+  }
+
+  async function onDragEnd() {
+    dragId.current = null;
+    dragOver.current = null;
+    const list = ordered.length === products.length ? ordered : products;
+    try {
+      await api.reorderProducts(list.map((p) => p.id));
+    } catch {
+      toast('Could not save new order — please try again.');
+      setOrdered([]);
     }
   }
 
@@ -65,7 +102,7 @@ export default function ItemList({
         Tap <b>Sold out</b> when something sells — it stays visible but customers can't order it.
         Tap a <b>size</b> below an item to mark just that size sold out. The <b>★</b> shows the item
         first on the website. <b>Duplicate</b> prefills the form with a similar item, so listing
-        variations takes seconds.
+        variations takes seconds. Drag the <b>⠿</b> handle to reorder items on the website.
       </p>
 
       {products.length > 4 && (
@@ -105,7 +142,18 @@ export default function ItemList({
           const photos = galleryOf(p);
           const sizes = sizesOf(p);
           return (
-            <div key={p.id} className={`item${p.sold_out ? ' is-soldout' : ''}`}>
+            <div
+              key={p.id}
+              className={`item${p.sold_out ? ' is-soldout' : ''}`}
+              draggable={!isFiltering}
+              onDragStart={() => onDragStart(p.id)}
+              onDragEnter={() => onDragEnter(p.id)}
+              onDragOver={(e) => e.preventDefault()}
+              onDragEnd={onDragEnd}
+            >
+              {!isFiltering && (
+                <span className="drag-handle" title="Drag to reorder">⠿</span>
+              )}
               {photos[0] ? (
                 <img className="item-thumb" src={photos[0]} alt="" />
               ) : (

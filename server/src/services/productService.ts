@@ -6,9 +6,18 @@ export async function listProducts(): Promise<Product[]> {
   const { data, error } = await supabase
     .from('products')
     .select('*')
-    .order('created_at', { ascending: false });
+    .order('sort_order', { ascending: true });
   if (error) throw error;
   return (data ?? []) as Product[];
+}
+
+export async function reorderProducts(ids: string[]): Promise<void> {
+  const updates = ids.map((id, i) =>
+    supabase.from('products').update({ sort_order: i + 1 }).eq('id', id),
+  );
+  const results = await Promise.all(updates);
+  const failed = results.find((r) => r.error);
+  if (failed?.error) throw failed.error;
 }
 
 export async function getProduct(id: string): Promise<Product | null> {
