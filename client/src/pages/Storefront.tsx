@@ -8,6 +8,7 @@ import { CATEGORIES, HOME_TITLE, HOME_DESCRIPTION, categoryBySlug } from '../lib
 import { usePageMeta } from '../lib/meta';
 import { trackWhatsApp } from '../lib/track';
 import { galleryOf } from '../lib/product';
+import { LOOKS, CATEGORY_ART, HERO_ART, lookMsg } from '../lib/lookbook';
 import ProductCard from '../components/ProductCard';
 import ProductModal from '../components/ProductModal';
 import BagButton from '../components/BagButton';
@@ -96,10 +97,15 @@ export default function Storefront() {
         </div>
       </header>
 
-      <section className={`hero${current ? ' hero-compact' : ''}`}>
+      <section className={`hero${current ? ' hero-compact' : ' hero-has-photo'}`}>
         <div className="hero-urdu" aria-hidden="true">
           نمیرا
         </div>
+        {!current && (
+          <div className="hero-photo" aria-hidden="true">
+            <img src={HERO_ART} alt="" fetchPriority="high" />
+          </div>
+        )}
         <div className="wrap">
           <div className="hero-inner">
             {current ? (
@@ -176,13 +182,7 @@ export default function Storefront() {
                   const count = products.filter((p) => p.category === c.key && !p.sold_out).length;
                   return (
                     <Link key={c.key} to={`/${c.slug}`} className="occasion-tile">
-                      {cover ? (
-                        <img src={cover} alt="" loading="lazy" />
-                      ) : (
-                        <span className="occasion-art" aria-hidden="true">
-                          نمیرا
-                        </span>
-                      )}
+                      <img src={cover ?? CATEGORY_ART[c.key]} alt="" loading="lazy" />
                       <span className="occasion-text">
                         <small>{c.occasion}</small>
                         <b>{c.plural}</b>
@@ -285,6 +285,43 @@ export default function Storefront() {
               {status === 'ready' &&
                 visible.map((p) => <ProductCard key={p.id} product={p} onOpen={setSelected} />)}
             </div>
+          </div>
+        </section>
+
+        <section className="section lookbook" id="lookbook">
+          <div className="wrap">
+            <p className="section-eyebrow">The Numera Lookbook</p>
+            <h2 className="section-title">
+              {current ? `${current.plural} styling ideas` : 'Looks for the shaadi season'}
+            </h2>
+            <p className="lookbook-intro">
+              Like a look? Tap it and send it to us on WhatsApp. We'll show you the pieces we have
+              in store that match it, on a video call or when you visit.
+            </p>
+            <div className="lookbook-grid">
+              {(current ? LOOKS.filter((l) => l.category === current.key || l.category === null) : LOOKS).map((l) => (
+                <a
+                  key={l.src}
+                  className="look"
+                  href={waLink(lookMsg(l))}
+                  target="_blank"
+                  rel="noopener"
+                  onClick={wa('lookbook')}
+                >
+                  <img src={l.src} alt={l.title} loading="lazy" />
+                  <span className="look-text">
+                    <b>{l.title}</b>
+                    <small>{l.note}</small>
+                    <em>
+                      <WaIcon size={14} /> Ask for this look
+                    </em>
+                  </span>
+                </a>
+              ))}
+            </div>
+            <p className="lookbook-note">
+              Lookbook photos are styling inspiration. Ask us for photos of the real pieces in stock.
+            </p>
           </div>
         </section>
 
