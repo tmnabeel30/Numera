@@ -1,5 +1,8 @@
-# Render's free plan puts the API to sleep after ~15 idle minutes, and the first
-# visitor then waits 30+ seconds for the shop to load. This pings it every 10 minutes.
+# Keeps the shop online on free plans:
+# - Render puts the API to sleep after ~15 idle minutes (first visitor then waits 30+ s).
+# - Supabase pauses the database after about a week without database activity.
+# Every 10 minutes this wakes the API; it also loads the product list, which reads the
+# database, so Supabase sees regular activity and doesn't pause the project.
 name: Keep API awake
 on:
   schedule:
@@ -10,4 +13,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 3
     steps:
-      - run: curl -fsS --max-time 90 https://numera-w3lb.onrender.com/api/health || true
+      - name: Wake API and read the database
+        run: |
+          curl -fsS --max-time 90 -o /dev/null https://numera-w3lb.onrender.com/api/health || true
+          curl -fsS --max-time 60 -o /dev/null -w "products: %{http_code}\n" https://numera-w3lb.onrender.com/api/products
