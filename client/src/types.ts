@@ -1,4 +1,4 @@
-export type Category = 'suit' | 'abaya';
+export type Category = 'suit' | 'abaya' | 'lehenga';
 
 export interface Product {
   id: string;

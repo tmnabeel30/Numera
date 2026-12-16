@@ -3,7 +3,7 @@ import * as service from '../services/productService';
 import { httpError } from '../middleware/errorHandler';
 import { Category, ProductInput } from '../types';
 
-const CATEGORIES: Category[] = ['suit', 'abaya'];
+const CATEGORIES: Category[] = ['suit', 'abaya', 'lehenga'];
 
 /** Validate + coerce an incoming product body. `partial` allows missing fields (PATCH). */
 function validate(body: Record<string, unknown>, partial = false): Partial<ProductInput> {
@@ -19,7 +19,7 @@ function validate(body: Record<string, unknown>, partial = false): Partial<Produ
     out.price = price;
   }
   if (!partial || body.category !== undefined) {
-    if (!CATEGORIES.includes(body.category as Category)) throw httpError(400, 'Category must be "suit" or "abaya"');
+    if (!CATEGORIES.includes(body.category as Category)) throw httpError(400, 'Category must be "suit", "abaya" or "lehenga"');
     out.category = body.category as Category;
   }
   if (!partial || body.original_price !== undefined) {

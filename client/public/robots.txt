@@ -1,6 +1,9 @@
 User-agent: *
 Allow: /
 Disallow: /admin
+Disallow: /checkout
+Disallow: /account
+Disallow: /reset-password
 
-# After deploying, point crawlers at the product sitemap served by the API:
+# After deploying, replace with your API's address (the API serves the live product sitemap):
 # Sitemap: https://YOUR-API-DOMAIN/sitemap.xml

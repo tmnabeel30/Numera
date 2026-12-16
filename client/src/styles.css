@@ -624,6 +624,140 @@ button { font-family: inherit; cursor: pointer; }
 }
 
 /* ============================================================
+   MARKETING SECTIONS (category pages, occasions, video shopping, share)
+   ============================================================ */
+
+a.chip { text-decoration: none; display: inline-flex; align-items: center; }
+.header-nav .nav-link.is-current { color: var(--gold); }
+
+.hero-eyebrow a { color: inherit; text-decoration: none; }
+.hero-compact .hero-inner { padding: clamp(44px, 7vw, 80px) 0 clamp(48px, 7vw, 84px); }
+.hero-compact h1 { font-size: clamp(2.1rem, 5.4vw, 3.4rem); }
+
+/* Trust strip */
+.trust-strip { background: var(--ivory-deep); border-bottom: 1px solid var(--line); }
+.trust-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 14px 18px;
+  padding-block: 18px;
+}
+.trust-item { display: grid; gap: 2px; padding-inline-start: 14px; border-inline-start: 2px solid var(--gold); }
+.trust-item b { font-size: 0.86rem; color: var(--emerald); letter-spacing: 0.02em; }
+.trust-item span { font-size: 0.76rem; color: var(--muted); }
+
+/* Shop by occasion */
+.occasions { padding-bottom: 0; }
+.occasion-grid { display: grid; gap: 16px; margin-top: 28px; }
+.occasion-tile {
+  position: relative;
+  display: block;
+  aspect-ratio: 4 / 3;
+  border-radius: var(--radius-arch);
+  overflow: hidden;
+  background:
+    radial-gradient(70% 80% at 70% 20%, rgba(207, 167, 94, 0.28), transparent 60%),
+    var(--emerald);
+  text-decoration: none;
+  box-shadow: var(--shadow-card);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+.occasion-tile:hover { transform: translateY(-4px); box-shadow: var(--shadow-lift); }
+.occasion-tile img { width: 100%; height: 100%; object-fit: cover; }
+.occasion-tile::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to top, rgba(13, 31, 28, 0.88) 0%, rgba(13, 31, 28, 0.15) 55%, transparent 100%);
+}
+.occasion-art {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-family: var(--font-urdu);
+  font-size: clamp(3.5rem, 10vw, 5.5rem);
+  color: rgba(207, 167, 94, 0.22);
+}
+.occasion-text {
+  position: absolute;
+  inset-inline: 22px;
+  bottom: 20px;
+  z-index: 1;
+  display: grid;
+  gap: 2px;
+  color: var(--ivory);
+}
+.occasion-text small {
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  color: var(--gold-bright);
+}
+.occasion-text b { font-family: var(--font-display); font-weight: 400; font-size: 1.7rem; line-height: 1.2; }
+.occasion-text em { font-style: normal; font-size: 0.82rem; color: rgba(250, 247, 240, 0.8); }
+
+.grid-empty-btn { margin: 18px auto 0; display: flex; width: fit-content; }
+
+/* Live video shopping */
+.video-shop { background: var(--ivory-deep); }
+.video-grid { display: grid; gap: 32px; }
+.video-shop p { color: var(--muted); max-width: 54ch; margin-top: 14px; }
+.video-card {
+  display: grid;
+  gap: 18px;
+  background: var(--white);
+  border: 1px solid var(--line);
+  border-radius: 22px;
+  padding: 26px;
+  box-shadow: var(--shadow-card);
+}
+.video-steps { list-style: none; counter-reset: step; display: grid; gap: 14px; }
+.video-steps li { counter-increment: step; display: flex; gap: 14px; align-items: baseline; }
+.video-steps li::before {
+  content: counter(step);
+  flex: none;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--emerald);
+  color: var(--gold-bright);
+  font-family: var(--font-display);
+  font-size: 0.95rem;
+}
+.video-steps b { color: var(--emerald); }
+.video-card .btn { justify-self: start; }
+
+/* Share with family */
+.share-grid { display: grid; gap: 26px; }
+.share-band p { color: var(--muted); max-width: 56ch; margin-top: 14px; }
+.share-offer { color: var(--emerald); }
+.share-actions { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+
+/* Visit extras */
+.visit-actions { display: flex; flex-wrap: wrap; gap: 12px; }
+.visit-review { color: var(--gold-bright); font-size: 0.88rem; font-weight: 700; }
+
+.footer-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 18px; }
+
+@media (min-width: 700px) {
+  .trust-grid { grid-template-columns: repeat(4, 1fr); }
+  .occasion-grid { grid-template-columns: repeat(3, 1fr); }
+  .occasion-tile { aspect-ratio: 3 / 4; }
+  .video-grid { grid-template-columns: 1.2fr 1fr; align-items: center; }
+  .share-grid { grid-template-columns: 1.3fr 1fr; align-items: center; }
+  .share-actions { justify-content: flex-end; }
+}
+
+/* Header gets crowded with three category links — show them only on wide screens. */
+@media (min-width: 700px) and (max-width: 979px) {
+  .header-nav .nav-link { display: none; }
+}
+
+/* ============================================================
    SHOP PORTAL (/admin)
    ============================================================ */
 
@@ -1885,4 +2019,23 @@ button { font-family: inherit; cursor: pointer; }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+
+/* Badges: category stays centred at the top of the arch; Sale and Featured sit at the
+   bottom corners so all three never collide (the arch curve clips the top corners). */
+.card-sale,
+.card-featured { top: auto; bottom: 14px; }
+
+/* Small phones: keep the bag button on screen. The floating WhatsApp button is
+   always there, so the header one collapses to its icon. */
+@media (max-width: 479px) {
+  .hide-xs { display: none; }
+  .header-nav { gap: 10px; }
+  .btn-wa-small { padding: 9px 11px; }
+  .occasion-grid { grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .occasion-tile { aspect-ratio: 3 / 5; }
+  .occasion-text { inset-inline: 10px; bottom: 12px; }
+  .occasion-text small { font-size: 0.5rem; letter-spacing: 0.14em; }
+  .occasion-text b { font-size: 1.05rem; }
+  .occasion-text em { font-size: 0.66rem; }
 }

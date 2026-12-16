@@ -32,7 +32,7 @@ shareRoutes.get('/s/:id', async (req: Request, res: Response, next: NextFunction
     const title = escapeHtml(`${product.name} - ₹${Number(product.price).toLocaleString('en-IN')}`);
     const description = escapeHtml(
       (product.description ?? '').trim().slice(0, 160) ||
-        'Pakistani suits & abayas, hand delivered across Delhi. Pay on delivery.',
+        'Lehengas, Pakistani suits & abayas from Batla House, Delhi. Free hand delivery, pay on delivery.',
     );
     const image = (product.image_urls ?? [])[0] || product.image_url || '';
 
@@ -60,7 +60,11 @@ shareRoutes.get('/sitemap.xml', async (_req: Request, res: Response, next: NextF
   try {
     const products = await listProducts();
     const entries = [
-      `<url><loc>${env.clientUrl}/</loc></url>`,
+      `<url><loc>${env.clientUrl}/</loc><changefreq>daily</changefreq><priority>1.0</priority></url>`,
+      // Category landing pages: the ones people search for ("abaya shop in Delhi" etc.).
+      ...['lehengas', 'pakistani-suits', 'abayas'].map(
+        (slug) => `<url><loc>${env.clientUrl}/${slug}</loc><changefreq>daily</changefreq><priority>0.9</priority></url>`,
+      ),
       ...products.map((p) => {
         const lastmod = (p.created_at ?? '').slice(0, 10);
         return `<url><loc>${env.clientUrl}/p/${p.id}</loc>${lastmod ? `<lastmod>${lastmod}</lastmod>` : ''}</url>`;

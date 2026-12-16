@@ -1,6 +1,9 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { Product } from '../types';
+import { categoryLabel } from '../lib/catalog';
+import { usePageMeta } from '../lib/meta';
+import { trackViewItem, trackAddToCart, trackWhatsApp } from '../lib/track';
 import { api } from '../lib/api';
 import { config } from '../config';
 import { waLink, productMsg, soldOutMsg } from '../lib/whatsapp';
@@ -13,7 +16,6 @@ import ImageLightbox from '../components/ImageLightbox';
 import ShareButton from '../components/ShareButton';
 import WaIcon from '../components/WaIcon';
 
-const categoryLabel = (c: string) => (c === 'abaya' ? 'Abaya' : 'Pakistani Suit');
 
 export default function ProductPage() {
   const { id } = useParams<{ id: string }>();
@@ -45,13 +47,19 @@ export default function ProductPage() {
       .catch(() => setStatus('missing'));
   }, [id]);
 
+  usePageMeta(
+    product ? `${product.name} | ${categoryLabel(product.category)} in Delhi | Numera` : 'Numera',
+    product
+      ? `${product.name}, ₹${Number(product.price).toLocaleString('en-IN')}. ${
+          (product.description ?? '').trim().slice(0, 110) || categoryLabel(product.category)
+        } Pay on delivery, with free delivery across Delhi. Numera, Batla House.`
+      : 'Numera, Batla House, Delhi',
+    product ? galleryOf(product)[0] : undefined,
+  );
+
   useEffect(() => {
-    if (!product) return;
-    const prev = document.title;
-    document.title = `${product.name} - Numera`;
-    return () => {
-      document.title = prev;
-    };
+    if (product)
+      trackViewItem({ id: product.id, name: product.name, price: Number(product.price), category: product.category });
   }, [product]);
 
   const photos = product ? galleryOf(product) : [];
@@ -67,6 +75,7 @@ export default function ProductPage() {
       return;
     }
     add(product, qty, size ?? undefined);
+    trackAddToCart({ id: product.id, name: product.name, price: Number(product.price), qty });
     toast(`Added "${product.name}" to your bag`);
     openCart();
   }
@@ -214,7 +223,7 @@ export default function ProductPage() {
                   </button>
                 )}
                 <ShareButton product={product} />
-                <a className="btn btn-wa" href={waHref} target="_blank" rel="noopener">
+                <a className="btn btn-wa" href={waHref} target="_blank" rel="noopener" onClick={() => trackWhatsApp("product")}>
                   <WaIcon size={18} />
                   {out ? 'Ask about similar pieces' : 'Ask a question on WhatsApp'}
                 </a>

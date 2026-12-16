@@ -8,6 +8,32 @@ export function waLink(message: string): string {
 export const GENERAL_MSG =
   'Assalamu alaikum! I saw your website and would like to know more about your collection.';
 
+export const VIDEO_CALL_MSG =
+  "Assalamu alaikum! I'd like to book a video call to see your collection.\n\n" +
+  'Occasion (shaadi / walima / Eid / everyday): \n' +
+  'Looking for (lehenga / suit / abaya): \n' +
+  'Budget: \n' +
+  'Good time for the call: ';
+
+/** wa.me link with no number: lets the customer pick a chat or group to forward to. */
+export function waShareLink(message: string): string {
+  return `https://wa.me/?text=${encodeURIComponent(message)}`;
+}
+
+function siteLink(path = '', source = 'wa-share'): string {
+  const base = config.siteUrl || window.location.origin;
+  const sep = path.includes('?') ? '&' : '?';
+  return `${base}${path}${sep}utm_source=${source}`;
+}
+
+export function shareStoreMsg(): string {
+  return (
+    'Have a look at Numera, Batla House: bridal lehengas, Pakistani suits and abayas. ' +
+    'Pay on delivery, with free delivery in Delhi 👇\n' +
+    siteLink('/')
+  );
+}
+
 export function productMsg(p: Product): string {
   return (
     "Assalamu alaikum! I'm interested in this from the Numera website:\n\n" +

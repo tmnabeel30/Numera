@@ -116,13 +116,13 @@ export default function ItemList({
             aria-label="Search items"
           />
           <div className="filters">
-            {(['all', 'suit', 'abaya'] as Filter[]).map((f) => (
+            {(['all', 'lehenga', 'suit', 'abaya'] as Filter[]).map((f) => (
               <button
                 key={f}
                 className={`chip${filter === f ? ' is-active' : ''}`}
                 onClick={() => setFilter(f)}
               >
-                {f === 'all' ? 'All' : f === 'suit' ? 'Suits' : 'Abayas'}
+                {f === 'all' ? 'All' : f === 'suit' ? 'Suits' : f === 'lehenga' ? 'Lehengas' : 'Abayas'}
               </button>
             ))}
           </div>
@@ -168,7 +168,7 @@ export default function ItemList({
                       ₹{Number(p.original_price).toLocaleString('en-IN')}
                     </s>
                   )}{' '}
-                  · {p.category === 'abaya' ? 'Abaya' : 'Pakistani Suit'}
+                  · {p.category === 'abaya' ? 'Abaya' : p.category === 'lehenga' ? 'Lehenga' : 'Pakistani Suit'}
                   {photos.length > 1 ? ` · ${photos.length} photos` : ''}
                   {p.sold_out ? ' · SOLD OUT' : ''}
                 </div>

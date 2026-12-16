@@ -1,9 +1,10 @@
 import { Product } from '../types';
+import { categoryLabel } from '../lib/catalog';
+import { trackAddToCart } from '../lib/track';
 import { galleryOf, sizesOf, onSale, allSizesOut } from '../lib/product';
 import { useCart } from '../lib/cart';
 import { useToast } from './Toast';
 
-const categoryLabel = (c: string) => (c === 'abaya' ? 'Abaya' : 'Pakistani Suit');
 
 export default function ProductCard({
   product,
@@ -33,6 +34,7 @@ export default function ProductCard({
       return;
     }
     add(p);
+    trackAddToCart({ id: p.id, name: p.name, price: Number(p.price) });
     toast(`Added "${p.name}" to your bag`);
   }
 

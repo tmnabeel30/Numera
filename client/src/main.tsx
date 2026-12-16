@@ -1,6 +1,6 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import ReactDOM from 'react-dom/client';
-import { BrowserRouter, Routes, Route } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, useLocation } from 'react-router-dom';
 import Storefront from './pages/Storefront';
 import ProductPage from './pages/Product';
 import Checkout from './pages/Checkout';
@@ -12,7 +12,19 @@ import { CartProvider } from './lib/cart';
 import { ToastProvider } from './components/Toast';
 import CartDrawer from './components/CartDrawer';
 import AuthModal from './components/AuthModal';
+import { CATEGORIES } from './lib/catalog';
+import { initTracking, trackPageView } from './lib/track';
 import './styles.css';
+
+initTracking();
+
+function PageViews() {
+  const { pathname } = useLocation();
+  useEffect(() => {
+    trackPageView(pathname);
+  }, [pathname]);
+  return null;
+}
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
@@ -22,12 +34,17 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
           <CartProvider>
             <Routes>
               <Route path="/" element={<Storefront />} />
+              {CATEGORIES.map((c) => (
+                <Route key={c.slug} path={`/${c.slug}`} element={<Storefront />} />
+              ))}
+              <Route path="*" element={<Storefront />} />
               <Route path="/p/:id" element={<ProductPage />} />
               <Route path="/checkout" element={<Checkout />} />
               <Route path="/account" element={<Account />} />
               <Route path="/reset-password" element={<ResetPassword />} />
               <Route path="/admin" element={<Admin />} />
             </Routes>
+            <PageViews />
             <CartDrawer />
             <AuthModal />
           </CartProvider>

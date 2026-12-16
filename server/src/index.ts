@@ -9,6 +9,7 @@ import { pushRoutes } from './routes/pushRoutes';
 import { shareRoutes } from './routes/shareRoutes';
 import { errorHandler } from './middleware/errorHandler';
 import { seedProducts } from './seed';
+import { requireOwner } from './middleware/requireOwner';
 
 const app = express();
 
@@ -29,8 +30,9 @@ app.get('/api/health', (_req, res) => {
   res.json({ ok: true, service: 'numera-api' });
 });
 
-// Seed fake product listings (safe to call multiple times — skips if data exists)
-app.post('/api/seed', async (_req, res, next) => {
+// Seed demo listings (skips if data exists). Owner-only: on an empty shop an
+// open endpoint would let anyone fill the storefront with demo products.
+app.post('/api/seed', requireOwner, async (_req, res, next) => {
   try {
     const result = await seedProducts();
     res.json(result);

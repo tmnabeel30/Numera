@@ -1,21 +1,79 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en-IN">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Numera - Pakistani Suits &amp; Abayas, Batla House Delhi</title>
-    <meta name="description" content="Numera is a boutique in Batla House, Jamia Nagar, New Delhi for premium Pakistani suits and graceful abayas. Browse the collection online, order in a minute and pay on delivery — hand delivery across Delhi." />
+    <title>Numera | Lehengas, Pakistani Suits &amp; Abayas in Batla House, Delhi</title>
+    <meta name="description" content="Numera is a boutique in Batla House, Jamia Nagar, New Delhi selling bridal lehengas, Pakistani suits and abayas. Browse online, see pieces on a WhatsApp video call, and pay on delivery. Free hand delivery across Delhi." />
+    <link rel="canonical" href="/" />
     <meta name="theme-color" content="#122a26" />
+    <meta name="geo.region" content="IN-DL" />
+    <meta name="geo.placename" content="Batla House, Jamia Nagar, New Delhi" />
+
+    <meta property="og:type" content="website" />
+    <meta property="og:locale" content="en_IN" />
     <meta property="og:site_name" content="Numera" />
-    <meta property="og:title" content="Numera - Pakistani Suits &amp; Abayas, Batla House Delhi" />
-    <meta property="og:description" content="Premium Pakistani suits and abayas from Batla House, Delhi. Browse the collection online and pay on delivery." />
+    <meta property="og:title" content="Numera | Lehengas, Pakistani Suits &amp; Abayas in Batla House, Delhi" />
+    <meta property="og:description" content="Bridal lehengas, Pakistani suits and abayas from Batla House, Delhi. See any piece on a WhatsApp video call. Pay on delivery." />
+    <meta property="og:url" content="/" />
+    <meta property="og:image" content="/og-cover.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+
+    <!-- Tells Google this is a real local shop: name, address, hours, phone, what it sells. -->
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "ClothingStore",
+        "name": "Numera",
+        "description": "Boutique for bridal lehengas, Pakistani suits and abayas in Batla House, Jamia Nagar, New Delhi. Pay on delivery, free hand delivery across Delhi, and live video shopping on WhatsApp.",
+        "telephone": "+91-93118-05570",
+        "priceRange": "₹₹",
+        "currenciesAccepted": "INR",
+        "paymentAccepted": "Cash, UPI",
+        "address": {
+          "@type": "PostalAddress",
+          "streetAddress": "Sultanate Plaza, Batla House, Jamia Nagar",
+          "addressLocality": "New Delhi",
+          "addressRegion": "Delhi",
+          "postalCode": "110025",
+          "addressCountry": "IN"
+        },
+        "areaServed": { "@type": "City", "name": "Delhi" },
+        "openingHoursSpecification": [
+          {
+            "@type": "OpeningHoursSpecification",
+            "dayOfWeek": ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"],
+            "opens": "11:00",
+            "closes": "21:00"
+          }
+        ],
+        "hasOfferCatalog": {
+          "@type": "OfferCatalog",
+          "name": "Numera collection",
+          "itemListElement": [
+            { "@type": "OfferCatalog", "name": "Bridal & party lehengas" },
+            { "@type": "OfferCatalog", "name": "Pakistani suits" },
+            { "@type": "OfferCatalog", "name": "Abayas" }
+          ]
+        }
+      }
+    </script>
+
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Marcellus&family=Mulish:wght@400;700;800&family=Noto+Nastaliq+Urdu:wght@400;600&display=swap" rel="stylesheet" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="apple-touch-icon" href="/icon-192.png" />
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <!-- Shown to crawlers and no-JS visitors until the app loads. -->
+      <noscript>
+        <h1>Numera: lehengas, Pakistani suits and abayas in Batla House, Delhi</h1>
+        <p>Sultanate Plaza, Batla House, Jamia Nagar, New Delhi 110025. Open daily, 11 AM to 9 PM. Pay on delivery, with free hand delivery across Delhi. WhatsApp: +91 93118 05570.</p>
+        <p><a href="/lehengas">Lehengas</a> · <a href="/pakistani-suits">Pakistani suits</a> · <a href="/abayas">Abayas</a></p>
+      </noscript>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

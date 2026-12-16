@@ -10,6 +10,7 @@ const MAX_PHOTOS = 5;
 const SIZE_SUGGESTIONS: Record<Category, string[]> = {
   suit: ['Unstitched', 'S', 'M', 'L', 'XL', 'XXL'],
   abaya: ['52', '54', '56', '58', '60', 'Free size'],
+  lehenga: ['Semi-stitched', 'Unstitched', 'S', 'M', 'L', 'XL', 'Custom fit'],
 };
 
 interface Photo {
@@ -262,6 +263,7 @@ export default function ProductForm({
           <select value={category} onChange={(e) => setCategory(e.target.value as Category)}>
             <option value="suit">Pakistani Suit</option>
             <option value="abaya">Abaya</option>
+            <option value="lehenga">Lehenga</option>
           </select>
         </label>
 

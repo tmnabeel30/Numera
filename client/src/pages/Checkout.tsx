@@ -7,6 +7,7 @@ import { useCart } from '../lib/cart';
 import { useAuth } from '../lib/auth';
 import { waLink, orderMsg, orderCode } from '../lib/whatsapp';
 import WaIcon from '../components/WaIcon';
+import { getSource, trackPurchase } from '../lib/track';
 
 const inr = (n: number) => `₹${n.toLocaleString('en-IN')}`;
 
@@ -63,9 +64,16 @@ export default function Checkout() {
         customer_name: name.trim(),
         phone: phone.trim(),
         address: address.trim(),
-        note: note.trim(),
+        // Which channel brought this customer (Instagram, a QR poster, a WhatsApp share…)
+        // lands in the order note, so the owner can see what marketing works.
+        note: [note.trim(), getSource() && `[Source: ${getSource()}]`].filter(Boolean).join(' ').slice(0, 500),
         items: items.map((i) => ({ product_id: i.product.id, qty: i.qty, size: i.size })),
       });
+      trackPurchase(
+        order.id,
+        Number(order.total),
+        order.items.map((i) => ({ id: i.product_id, name: i.name, price: i.price, qty: i.qty })),
+      );
       clear();
       setPlaced(order);
       window.scrollTo({ top: 0 });

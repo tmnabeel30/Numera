@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Product } from '../types';
+import { categoryLabel } from '../lib/catalog';
+import { trackAddToCart, trackViewItem, trackWhatsApp } from '../lib/track';
 import { config } from '../config';
 import { waLink, productMsg, soldOutMsg } from '../lib/whatsapp';
 import { galleryOf, sizesOf, onSale, sizeOut, allSizesOut } from '../lib/product';
@@ -9,7 +11,6 @@ import ImageLightbox from './ImageLightbox';
 import ShareButton from './ShareButton';
 import WaIcon from './WaIcon';
 
-const categoryLabel = (c: string) => (c === 'abaya' ? 'Abaya' : 'Pakistani Suit');
 
 export default function ProductModal({
   product,
@@ -45,6 +46,13 @@ export default function ProductModal({
     };
   }, [product, onClose]);
 
+  useEffect(() => {
+    if (product)
+      trackViewItem({ id: product.id, name: product.name, price: Number(product.price), category: product.category });
+    // Track once per opened product, not on every parent re-render.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [product?.id]);
+
   if (!product) return null;
   const p = product;
   const photos = galleryOf(p);
@@ -59,6 +67,7 @@ export default function ProductModal({
       return;
     }
     add(p, qty, size ?? undefined);
+    trackAddToCart({ id: p.id, name: p.name, price: Number(p.price), qty });
     toast(`Added "${p.name}" to your bag`);
     onClose();
     openCart();
@@ -176,7 +185,7 @@ export default function ProductModal({
                   </button>
                 )}
                 <ShareButton product={p} />
-                <a className="btn btn-wa" href={waHref} target="_blank" rel="noopener">
+                <a className="btn btn-wa" href={waHref} target="_blank" rel="noopener" onClick={() => trackWhatsApp("product")}>
                   <WaIcon size={18} />
                   {out ? 'Ask about similar pieces' : 'Ask a question on WhatsApp'}
                 </a>
