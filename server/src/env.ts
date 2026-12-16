@@ -17,4 +17,6 @@ export const env = {
   vapidPublicKey: process.env.VAPID_PUBLIC_KEY ?? '',
   vapidPrivateKey: process.env.VAPID_PRIVATE_KEY ?? '',
   vapidSubject: process.env.VAPID_SUBJECT ?? 'mailto:owner@example.com',
+  /** ElevenLabs Image API (Numera Studio). Empty string disables the studio gracefully. */
+  elevenLabsApiKey: process.env.ELEVENLABS_API_KEY ?? '',
 };

@@ -7,6 +7,7 @@ import { profileRoutes } from './routes/profileRoutes';
 import { uploadRoutes } from './routes/uploadRoutes';
 import { pushRoutes } from './routes/pushRoutes';
 import { shareRoutes } from './routes/shareRoutes';
+import { studioRoutes } from './routes/studioRoutes';
 import { errorHandler } from './middleware/errorHandler';
 import { seedProducts } from './seed';
 import { requireOwner } from './middleware/requireOwner';
@@ -51,6 +52,7 @@ app.use('/api/orders', orderRoutes);
 app.use('/api/profile', profileRoutes);
 app.use('/api/upload', uploadRoutes);
 app.use('/api/push', pushRoutes);
+app.use('/api/studio', studioRoutes);
 
 // App-level: /s/:id share pages and /sitemap.xml live at the root.
 app.use(shareRoutes);

@@ -1,0 +1,151 @@
+import Foundation
+
+// MARK: - Catalogue enums
+
+enum GarmentCategory: String, CaseIterable, Identifiable, Codable, Hashable {
+    case lehenga
+    case suit
+    case abaya
+
+    var id: String { rawValue }
+
+    var label: String {
+        switch self {
+        case .lehenga: return "Lehenga"
+        case .suit: return "Pakistani suit"
+        case .abaya: return "Abaya"
+        }
+    }
+
+    var sizePresets: [String] {
+        switch self {
+        case .suit: return ["Unstitched", "S", "M", "L", "XL", "XXL"]
+        case .abaya: return ["52", "54", "56", "58", "60", "Free size"]
+        case .lehenga: return ["Semi-stitched", "Unstitched", "S", "M", "L", "XL", "Custom fit"]
+        }
+    }
+}
+
+enum StudioScene: String, CaseIterable, Identifiable, Hashable {
+    case studio
+    case haveli
+    case eid
+
+    var id: String { rawValue }
+
+    var label: String {
+        switch self {
+        case .studio: return "Studio"
+        case .haveli: return "Haveli"
+        case .eid: return "Eid evening"
+        }
+    }
+}
+
+// MARK: - API contract: /api/studio/*
+
+struct StudioStatus: Decodable {
+    let configured: Bool
+}
+
+struct GenerateResponse: Decodable {
+    struct Job: Decodable { let id: String }
+    let jobs: [Job]
+}
+
+enum JobState: String, Decodable {
+    case pending
+    case generating
+    case completed
+    case failed
+
+    var isTerminal: Bool { self == .completed || self == .failed }
+}
+
+struct StudioJob: Decodable {
+    let id: String
+    let status: JobState
+    let imageURL: String?
+    let error: String?
+
+    enum CodingKeys: String, CodingKey {
+        case id, status, error
+        case imageURL = "image_url"
+    }
+}
+
+// MARK: - API contract: /api/upload
+
+struct UploadResponse: Decodable {
+    let imageURL: String
+
+    enum CodingKeys: String, CodingKey {
+        case imageURL = "image_url"
+    }
+}
+
+// MARK: - API contract: /api/products
+
+struct ProductInput: Encodable {
+    var name: String
+    var price: Int
+    var originalPrice: Int?
+    var category: GarmentCategory
+    var description: String?
+    var imageURL: String?
+    var imageURLs: [String]
+    var sizes: [String]
+    var soldOutSizes: [String] = []
+    var featured: Bool
+    var soldOut: Bool = false
+
+    enum CodingKeys: String, CodingKey {
+        case name, price, category, description, sizes, featured
+        case originalPrice = "original_price"
+        case imageURL = "image_url"
+        case imageURLs = "image_urls"
+        case soldOutSizes = "sold_out_sizes"
+        case soldOut = "sold_out"
+    }
+
+    func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(name, forKey: .name)
+        try c.encode(price, forKey: .price)
+        // Explicit null clears any sale price.
+        if let originalPrice { try c.encode(originalPrice, forKey: .originalPrice) } else { try c.encodeNil(forKey: .originalPrice) }
+        try c.encode(category, forKey: .category)
+        if let description, !description.isEmpty { try c.encode(description, forKey: .description) }
+        if let imageURL { try c.encode(imageURL, forKey: .imageURL) }
+        try c.encode(imageURLs, forKey: .imageURLs)
+        try c.encode(sizes, forKey: .sizes)
+        try c.encode(soldOutSizes, forKey: .soldOutSizes)
+        try c.encode(featured, forKey: .featured)
+        try c.encode(soldOut, forKey: .soldOut)
+    }
+}
+
+/// Only the id is needed from the created product. Accepts string or numeric ids.
+struct CreatedProduct: Decodable {
+    let id: String
+
+    enum CodingKeys: String, CodingKey { case id }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        if let s = try? c.decode(String.self, forKey: .id) {
+            id = s
+        } else if let i = try? c.decode(Int.self, forKey: .id) {
+            id = String(i)
+        } else {
+            throw DecodingError.dataCorruptedError(forKey: .id, in: c, debugDescription: "Product id missing")
+        }
+    }
+}
+
+// MARK: - Error body {"error": string, "code": string}
+
+struct APIErrorBody: Decodable {
+    let error: String?
+    let code: String?
+}
