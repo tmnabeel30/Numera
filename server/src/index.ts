@@ -17,11 +17,16 @@ const app = express();
 // order rate limit — sees the real client address, not the proxy's.
 app.set('trust proxy', 1);
 
-// The configured origin, plus any localhost port so local dev never trips CORS.
+// The configured origins (comma-separated in CORS_ORIGIN), plus any localhost port
+// so local dev never trips CORS.
+const allowedOrigins = env.corsOrigin
+  .split(',')
+  .map((o) => o.trim().replace(/\/$/, ''))
+  .filter(Boolean);
 app.use(
   cors({
     origin: (origin, cb) =>
-      cb(null, !origin || origin === env.corsOrigin || /^http:\/\/localhost:\d+$/.test(origin)),
+      cb(null, !origin || allowedOrigins.includes(origin) || /^http:\/\/localhost:\d+$/.test(origin)),
   }),
 );
 app.use(express.json());
