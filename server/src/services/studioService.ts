@@ -1,5 +1,6 @@
 import { env } from '../env';
 import { uploadImage } from './storageService';
+import { getCloudflareJob, isCloudflareConfigured, isCloudflareJobId, startCloudflareGenerations } from './cloudflareStudio';
 
 /**
  * Numera Studio — turns a rough phone photo of one of the shop's garments into a
@@ -48,12 +49,12 @@ const COMPLETED_CACHE_MAX = 500;
 export const JOB_ID_PATTERN = /^[A-Za-z0-9_-]{4,128}$/;
 
 export function isStudioConfigured(): boolean {
-  return env.elevenLabsApiKey.length > 0;
+  return isCloudflareConfigured() || env.elevenLabsApiKey.length > 0;
 }
 
 function apiKey(): string {
   if (!isStudioConfigured()) {
-    throw new StudioError(503, 'not_configured', 'Numera Studio is not set up yet: ELEVENLABS_API_KEY is missing on the server.');
+    throw new StudioError(503, 'not_configured', 'Numera Studio is not set up yet: add CLOUDFLARE_ACCOUNT_ID + CLOUDFLARE_AI_TOKEN (free) or ELEVENLABS_API_KEY on the server.');
   }
   return env.elevenLabsApiKey;
 }
@@ -229,8 +230,12 @@ export async function startGenerations(
   scene: StudioScene,
   variants: number,
 ): Promise<{ id: string }[]> {
-  apiKey(); // fail fast with not_configured
   const count = Math.min(Math.max(Math.trunc(variants) || 1, 1), 3);
+  // Free Cloudflare Workers AI takes precedence when it is configured.
+  if (isCloudflareConfigured()) {
+    return startCloudflareGenerations(image, buildStudioPrompt(category, scene), count);
+  }
+  apiKey(); // fail fast with not_configured
   // One request = one image; the body is identical for every variant, so encode the
   // photo (base64 is ~1.33x the upload) and serialise the JSON exactly once.
   const requestBody = JSON.stringify({
@@ -344,6 +349,7 @@ function remember(id: string, imageUrl: string): void {
 /** Current state of a generation, in the contract's shape. Never exposes content_url. */
 export async function getJob(id: string): Promise<StudioJob> {
   if (!JOB_ID_PATTERN.test(id)) throw new StudioError(400, 'bad_request', 'Invalid job id.');
+  if (isCloudflareJobId(id)) return getCloudflareJob(id);
   apiKey(); // not_configured before anything else
 
   const cached = completed.get(id);

@@ -19,4 +19,11 @@ export const env = {
   vapidSubject: process.env.VAPID_SUBJECT ?? 'mailto:owner@example.com',
   /** ElevenLabs Image API (Numera Studio). Empty string disables the studio gracefully. */
   elevenLabsApiKey: process.env.ELEVENLABS_API_KEY ?? '',
+  /**
+   * Cloudflare Workers AI (free 10,000 Neurons/day). When both are set, Numera Studio
+   * uses Cloudflare FLUX.2 instead of ElevenLabs.
+   */
+  cloudflareAccountId: (process.env.CLOUDFLARE_ACCOUNT_ID ?? '').trim(),
+  cloudflareAiToken: (process.env.CLOUDFLARE_AI_TOKEN ?? '').trim(),
+  cloudflareImageModel: (process.env.CLOUDFLARE_IMAGE_MODEL ?? '@cf/black-forest-labs/flux-2-klein-4b').trim(),
 };
