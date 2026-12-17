@@ -13,15 +13,27 @@ struct PublishView: View {
     @State private var selectedSizes: Set<String> = []
     @State private var customSizes: [String] = []
     @State private var newSize = ""
-    @State private var description = ""
+    @State private var description = ""   // optional extra notes
     @State private var featured = false
+
+    // Required "About this piece" details
+    @State private var fabric = ""
+    @State private var colour = ""
+    @State private var selectedWork: Set<String> = []
+    @State private var selectedPieces: Set<String> = []
+    @State private var occasion: String?
+
+    // AI name
+    @State private var isNaming = false
+    @State private var nameNotice: String?
+    @State private var didAutoName = false
 
     @State private var didLoad = false
     @State private var isPublishing = false
     @State private var errorMessage: String?
     @FocusState private var focusedField: Field?
 
-    private enum Field { case name, price, originalPrice, newSize, description }
+    private enum Field { case name, price, originalPrice, newSize, description, fabric, colour }
 
     private static let maxSizes = 12
 
@@ -38,8 +50,40 @@ struct PublishView: View {
 
     private var orderedSelectedSizes: [String] { allSizes.filter { selectedSizes.contains($0) } }
 
+    private func trimmed(_ s: String) -> String { s.trimmingCharacters(in: .whitespacesAndNewlines) }
+
+    private var orderedWork: [String] { PieceDetails.work.filter { selectedWork.contains($0) } }
+    private var orderedPieces: [String] { PieceDetails.pieces(for: category).filter { selectedPieces.contains($0) } }
+
+    /// What is still missing from the required description, if anything.
+    private var descriptionMissing: String? {
+        if trimmed(fabric).isEmpty { return "Choose or type the fabric." }
+        if trimmed(colour).isEmpty { return "Type the colour." }
+        if selectedWork.isEmpty { return "Choose the work / embellishment (or Plain)." }
+        if selectedPieces.isEmpty { return "Choose what's included." }
+        if occasion == nil { return "Choose the occasion." }
+        return nil
+    }
+
+    private var descriptionComplete: Bool { descriptionMissing == nil }
+
+    /// The description saved on the website: same structure for every product.
+    private var composedDescription: String {
+        var lines = [
+            "Fabric: \(trimmed(fabric))",
+            "Colour: \(trimmed(colour))",
+            "Work: \(orderedWork.joined(separator: ", "))",
+            "Includes: \(orderedPieces.joined(separator: ", "))",
+            "Occasion: \(occasion ?? "")",
+        ]
+        let notes = trimmed(description)
+        if !notes.isEmpty { lines.append(""); lines.append(notes) }
+        return lines.joined(separator: "\n")
+    }
+
     private var validationMessage: String? {
-        if name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { return "Add a name for the piece." }
+        if let descriptionMissing { return descriptionMissing }
+        if name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { return "Add a name for the piece (or tap Write with AI)." }
         guard let price, price >= 1 else { return "Enter a price in rupees." }
         if !originalPriceText.trimmingCharacters(in: .whitespaces).isEmpty {
             guard let originalPrice, originalPrice >= 1 else { return "The original price must be a number in rupees." }
@@ -54,9 +98,10 @@ struct PublishView: View {
         ScrollView {
             VStack(spacing: 16) {
                 photoStrip
+                aboutCard
                 detailsCard
                 sizesCard
-                descriptionCard
+                notesCard
 
                 if let errorMessage {
                     NoticeBanner(message: errorMessage)
@@ -101,6 +146,13 @@ struct PublishView: View {
         .onChange(of: category) { _, newValue in
             // New category: start from its presets plus any custom sizes the owner added.
             selectedSizes = Set(newValue.sizePresets + customSizes)
+            selectedPieces = selectedPieces.intersection(PieceDetails.pieces(for: newValue))
+        }
+        .onChange(of: descriptionComplete) { _, complete in
+            // First time the description is complete and no name typed yet: let AI write one.
+            guard complete, !didAutoName, trimmed(name).isEmpty else { return }
+            didAutoName = true
+            Task { await writeName() }
         }
     }
 
@@ -140,9 +192,26 @@ struct PublishView: View {
     private var detailsCard: some View {
         NumeraCard(title: "Details") {
             LabeledField(title: "Name") {
-                TextField("e.g. Emerald velvet lehenga", text: $name)
-                    .textInputAutocapitalization(.words)
-                    .focused($focusedField, equals: .name)
+                HStack(spacing: 8) {
+                    TextField(isNaming ? "Writing a name..." : "AI writes this from the details above", text: $name)
+                        .textInputAutocapitalization(.words)
+                        .focused($focusedField, equals: .name)
+                    if isNaming { ProgressView().tint(.numeraGold) }
+                }
+            }
+            HStack(spacing: 10) {
+                Button {
+                    Task { await writeName() }
+                } label: {
+                    Label(trimmed(name).isEmpty ? "Write with AI" : "Try another name", systemImage: "sparkles")
+                        .font(.subheadline.weight(.semibold))
+                }
+                .foregroundStyle(descriptionComplete ? Color.numeraEmerald : Color.numeraEmerald.opacity(0.35))
+                .disabled(!descriptionComplete || isNaming)
+                Spacer()
+            }
+            if let nameNotice {
+                Text(nameNotice).font(.caption).foregroundStyle(Color.numeraEmerald.opacity(0.65))
             }
             HStack(spacing: 12) {
                 LabeledField(title: "Price (₹)") {
@@ -155,13 +224,6 @@ struct PublishView: View {
                         .keyboardType(.numberPad)
                         .focused($focusedField, equals: .originalPrice)
                 }
-            }
-            VStack(alignment: .leading, spacing: 6) {
-                Text("Category").font(.caption.weight(.medium)).foregroundStyle(Color.numeraEmerald.opacity(0.7))
-                Picker("Category", selection: $category) {
-                    ForEach(GarmentCategory.allCases) { Text($0.label).tag($0) }
-                }
-                .pickerStyle(.segmented)
             }
             Toggle(isOn: $featured) {
                 VStack(alignment: .leading, spacing: 2) {
@@ -202,16 +264,100 @@ struct PublishView: View {
         }
     }
 
-    private var descriptionCard: some View {
-        NumeraCard(title: "Description") {
-            TextField("Fabric, work, dupatta, care... (optional)", text: $description, axis: .vertical)
-                .lineLimit(3...8)
+    private var aboutCard: some View {
+        NumeraCard(title: "About this piece (required)") {
+            VStack(alignment: .leading, spacing: 6) {
+                Text("Category").font(.caption.weight(.medium)).foregroundStyle(Color.numeraEmerald.opacity(0.7))
+                Picker("Category", selection: $category) {
+                    ForEach(GarmentCategory.allCases) { Text($0.label).tag($0) }
+                }
+                .pickerStyle(.segmented)
+            }
+
+            LabeledField(title: "Fabric") {
+                TextField("Tap one below or type", text: $fabric)
+                    .textInputAutocapitalization(.words)
+                    .focused($focusedField, equals: .fabric)
+            }
+            FlowLayout {
+                ForEach(PieceDetails.fabrics, id: \.self) { option in
+                    SizeChip(label: option, isOn: trimmed(fabric).caseInsensitiveCompare(option) == .orderedSame) {
+                        fabric = option
+                    }
+                }
+            }
+
+            LabeledField(title: "Colour") {
+                TextField("e.g. Emerald green with gold", text: $colour)
+                    .textInputAutocapitalization(.sentences)
+                    .focused($focusedField, equals: .colour)
+            }
+
+            chipGroup(title: "Work / embellishment", options: PieceDetails.work, selection: $selectedWork)
+            chipGroup(title: "What's included", options: PieceDetails.pieces(for: category), selection: $selectedPieces)
+
+            VStack(alignment: .leading, spacing: 6) {
+                Text("Occasion").font(.caption.weight(.medium)).foregroundStyle(Color.numeraEmerald.opacity(0.7))
+                FlowLayout {
+                    ForEach(PieceDetails.occasions, id: \.self) { option in
+                        SizeChip(label: option, isOn: occasion == option) { occasion = option }
+                    }
+                }
+            }
+        }
+    }
+
+    private func chipGroup(title: String, options: [String], selection: Binding<Set<String>>) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text(title).font(.caption.weight(.medium)).foregroundStyle(Color.numeraEmerald.opacity(0.7))
+            FlowLayout {
+                ForEach(options, id: \.self) { option in
+                    SizeChip(label: option, isOn: selection.wrappedValue.contains(option)) {
+                        if selection.wrappedValue.contains(option) {
+                            selection.wrappedValue.remove(option)
+                        } else {
+                            selection.wrappedValue.insert(option)
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    private var notesCard: some View {
+        NumeraCard(title: "Extra notes") {
+            TextField("Care, fit, length... (optional)", text: $description, axis: .vertical)
+                .lineLimit(2...6)
                 .focused($focusedField, equals: .description)
                 .foregroundStyle(Color.numeraEmerald)
         }
     }
 
     // MARK: Actions
+
+    private func writeName() async {
+        guard descriptionComplete, !isNaming else { return }
+        isNaming = true
+        nameNotice = nil
+        defer { isNaming = false }
+        let notes = trimmed(description)
+        let request = NameRequest(
+            category: category,
+            fabric: trimmed(fabric),
+            colour: trimmed(colour),
+            work: orderedWork.joined(separator: ", "),
+            pieces: orderedPieces.joined(separator: ", "),
+            occasion: occasion ?? "",
+            notes: notes.isEmpty ? nil : notes,
+            imageURL: imageURLs.first
+        )
+        do {
+            name = try await api.suggestName(request)
+            nameNotice = "Written by AI. Tap the name to edit it."
+        } catch {
+            nameNotice = error.localizedDescription
+        }
+    }
 
     private func addCustomSize() {
         let size = String(newSize.trimmingCharacters(in: .whitespacesAndNewlines).prefix(30))
@@ -228,13 +374,12 @@ struct PublishView: View {
         errorMessage = nil
         defer { isPublishing = false }
 
-        let trimmedDescription = description.trimmingCharacters(in: .whitespacesAndNewlines)
         let input = ProductInput(
             name: name.trimmingCharacters(in: .whitespacesAndNewlines),
             price: price,
             originalPrice: originalPriceText.trimmingCharacters(in: .whitespaces).isEmpty ? nil : originalPrice,
             category: category,
-            description: trimmedDescription.isEmpty ? nil : trimmedDescription,
+            description: composedDescription,
             imageURL: imageURLs.first,
             imageURLs: Array(imageURLs.prefix(6)),
             sizes: orderedSelectedSizes,

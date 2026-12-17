@@ -149,3 +149,40 @@ struct APIErrorBody: Decodable {
     let error: String?
     let code: String?
 }
+
+// MARK: - Product description + AI naming (/api/studio/name)
+
+/// The required "About this piece" details. Same questions for every product.
+enum PieceDetails {
+    static let fabrics = ["Georgette", "Chiffon", "Velvet", "Silk", "Raw silk", "Organza", "Net", "Crepe", "Cotton", "Lawn", "Linen", "Nida", "Jersey"]
+    static let work = ["Zari", "Sequins", "Mirror work", "Thread embroidery", "Gota patti", "Stone / beads", "Chikankari", "Lace", "Print", "Plain"]
+    static let occasions = ["Bridal", "Wedding guest", "Party", "Festive / Eid", "Casual", "Daily wear"]
+
+    static func pieces(for category: GarmentCategory) -> [String] {
+        switch category {
+        case .suit: return ["Kameez", "Salwar", "Trousers", "Sharara", "Gharara", "Dupatta"]
+        case .lehenga: return ["Lehenga skirt", "Choli / blouse", "Dupatta", "Can-can"]
+        case .abaya: return ["Abaya", "Hijab / scarf", "Belt", "Inner slip"]
+        }
+    }
+}
+
+struct NameRequest: Encodable {
+    let category: GarmentCategory
+    let fabric: String
+    let colour: String
+    let work: String
+    let pieces: String
+    let occasion: String
+    let notes: String?
+    let imageURL: String?
+
+    enum CodingKeys: String, CodingKey {
+        case category, fabric, colour, work, pieces, occasion, notes
+        case imageURL = "image_url"
+    }
+}
+
+struct NameResponse: Decodable {
+    let name: String
+}

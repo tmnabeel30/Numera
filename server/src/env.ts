@@ -25,5 +25,7 @@ export const env = {
    */
   cloudflareAccountId: (process.env.CLOUDFLARE_ACCOUNT_ID ?? '').trim(),
   cloudflareAiToken: (process.env.CLOUDFLARE_AI_TOKEN ?? '').trim(),
+  /** Claude API key for AI product names in Numera Studio. Empty disables naming gracefully. */
+  anthropicApiKey: (process.env.ANTHROPIC_API_KEY ?? '').trim(),
   cloudflareImageModel: (process.env.CLOUDFLARE_IMAGE_MODEL ?? '@cf/black-forest-labs/flux-2-klein-4b').trim(),
 };

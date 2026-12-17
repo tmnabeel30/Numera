@@ -12,12 +12,14 @@ import {
   isStudioConfigured,
   startGenerations,
 } from '../services/studioService';
+import { isNamingConfigured, suggestName } from '../services/namingService';
 
 /**
  * Numera Studio (owner-only):
  *   GET  /api/studio/status    -> {configured}
  *   POST /api/studio/generate  -> 201 {jobs: [{id}]}   (multipart: file, category, scene, variants)
  *   GET  /api/studio/jobs/:id  -> {id, status, image_url?, error?}
+ *   POST /api/studio/name      -> {name}   (JSON: category, fabric, colour, work, pieces, occasion, notes?, image_url?)
  * Errors: {"error": string, "code": string}.
  */
 
@@ -135,11 +137,52 @@ async function job(req: AuthedRequest, res: Response, next: NextFunction): Promi
   }
 }
 
+const nameRateLimit = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 60,
+  standardHeaders: 'draft-7',
+  legacyHeaders: false,
+  message: { error: 'Too many name requests. Try again in a few minutes.', code: 'rate_limited' },
+});
+
+function text(body: unknown, key: string, max: number, required: boolean): string {
+  const raw = body && typeof body === 'object' ? (body as Record<string, unknown>)[key] : undefined;
+  const value = typeof raw === 'string' ? raw.replace(/\s+/g, ' ').trim().slice(0, max) : '';
+  if (required && !value) throw new StudioError(400, 'bad_request', `${key} is required.`);
+  return value;
+}
+
+async function name(req: Request, res: Response, next: NextFunction): Promise<void> {
+  try {
+    const category = text(req.body, 'category', 20, true);
+    if (!(STUDIO_CATEGORIES as readonly string[]).includes(category)) {
+      throw new StudioError(400, 'bad_request', 'category must be one of: suit, abaya, lehenga.');
+    }
+    const result = await suggestName({
+      category: category as StudioCategory,
+      fabric: text(req.body, 'fabric', 80, true),
+      colour: text(req.body, 'colour', 80, true),
+      work: text(req.body, 'work', 160, true),
+      pieces: text(req.body, 'pieces', 160, true),
+      occasion: text(req.body, 'occasion', 80, true),
+      notes: text(req.body, 'notes', 400, false) || undefined,
+      imageUrl: text(req.body, 'image_url', 600, false) || undefined,
+    });
+    res.json({ name: result });
+  } catch (err) {
+    next(err);
+  }
+}
+
 export const studioRoutes = Router();
 
 studioRoutes.get('/status', requireOwner, status);
 studioRoutes.post('/generate', requireOwner, generateRateLimit, requireConfigured, receivePhoto, generate);
 studioRoutes.get('/jobs/:id', requireOwner, job);
+studioRoutes.post('/name', requireOwner, nameRateLimit, name);
+studioRoutes.get('/name/status', requireOwner, (_req: Request, res: Response) => {
+  res.json({ configured: isNamingConfigured() });
+});
 
 // Contract-shaped errors for this router; anything unexpected falls through to the app handler.
 studioRoutes.use((err: unknown, _req: Request, res: Response, next: NextFunction) => {

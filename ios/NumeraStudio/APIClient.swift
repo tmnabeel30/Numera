@@ -171,6 +171,16 @@ final class APIClient: ObservableObject {
         return response.imageURL
     }
 
+    /// POST /api/studio/name -> an AI-written catalogue name for the piece.
+    func suggestName(_ request: NameRequest) async throws -> String {
+        let body = try JSONEncoder().encode(request)
+        let response: NameResponse = try await send(
+            path: "studio/name", method: "POST",
+            body: body, contentType: "application/json", trackSlow: false
+        )
+        return response.name
+    }
+
     func createProduct(_ input: ProductInput) async throws -> CreatedProduct {
         let body = try JSONEncoder().encode(input)
         return try await send(path: "products", method: "POST", body: body, contentType: "application/json")
