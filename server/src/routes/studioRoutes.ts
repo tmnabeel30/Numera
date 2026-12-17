@@ -12,7 +12,8 @@ import {
   isStudioConfigured,
   startGenerations,
 } from '../services/studioService';
-import { isNamingConfigured, suggestName } from '../services/namingService';
+import sharp from 'sharp';
+import { detectColour, isNamingConfigured, suggestName } from '../services/namingService';
 
 /**
  * Numera Studio (owner-only):
@@ -20,6 +21,7 @@ import { isNamingConfigured, suggestName } from '../services/namingService';
  *   POST /api/studio/generate  -> 201 {jobs: [{id}]}   (multipart: file, category, scene, variants)
  *   GET  /api/studio/jobs/:id  -> {id, status, image_url?, error?}
  *   POST /api/studio/name      -> {name}   (JSON: category, fabric, colour, work, pieces, occasion, notes?, image_url?)
+ *   POST /api/studio/colour    -> {colour, base}   (multipart: file = the owner's original photo, category)
  * Errors: {"error": string, "code": string}.
  */
 
@@ -174,12 +176,39 @@ async function name(req: Request, res: Response, next: NextFunction): Promise<vo
   }
 }
 
+/** Reads the garment colour from the owner's original photo (true colour, luxe name). */
+async function colour(req: AuthedRequest, res: Response, next: NextFunction): Promise<void> {
+  try {
+    const file = req.file;
+    if (!file || file.size === 0) throw new StudioError(400, 'bad_request', 'No photo provided (multipart field "file").');
+    if (!sniffImageType(file.buffer)) {
+      throw new StudioError(400, 'bad_request', 'Unsupported image format - please send a JPEG, PNG or WebP photo.');
+    }
+    const category = field(req.body, 'category');
+    if (!category || !(STUDIO_CATEGORIES as readonly string[]).includes(category)) {
+      throw new StudioError(400, 'bad_request', 'category must be one of: suit, abaya, lehenga.');
+    }
+    let jpeg: Buffer;
+    try {
+      // 1568px is the most detail Claude uses; keep colours faithful (no recompression artefacts).
+      jpeg = await sharp(file.buffer).rotate().resize(1568, 1568, { fit: 'inside', withoutEnlargement: true }).jpeg({ quality: 92 }).toBuffer();
+    } catch {
+      throw new StudioError(400, 'bad_request', 'The photo could not be read. Please try another photo.');
+    }
+    const result = await detectColour({ data: jpeg.toString('base64'), mediaType: 'image/jpeg' }, category as StudioCategory);
+    res.json(result);
+  } catch (err) {
+    next(err);
+  }
+}
+
 export const studioRoutes = Router();
 
 studioRoutes.get('/status', requireOwner, status);
 studioRoutes.post('/generate', requireOwner, generateRateLimit, requireConfigured, receivePhoto, generate);
 studioRoutes.get('/jobs/:id', requireOwner, job);
 studioRoutes.post('/name', requireOwner, nameRateLimit, name);
+studioRoutes.post('/colour', requireOwner, nameRateLimit, receivePhoto, colour);
 studioRoutes.get('/name/status', requireOwner, (_req: Request, res: Response) => {
   res.json({ configured: isNamingConfigured() });
 });

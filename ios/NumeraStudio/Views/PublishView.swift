@@ -28,6 +28,10 @@ struct PublishView: View {
     @State private var nameNotice: String?
     @State private var didAutoName = false
 
+    // AI colour (read from the original photo)
+    @State private var isDetectingColour = false
+    @State private var colourNotice: String?
+
     @State private var didLoad = false
     @State private var isPublishing = false
     @State private var errorMessage: String?
@@ -142,6 +146,7 @@ struct PublishView: View {
             didLoad = true
             category = flow.category
             selectedSizes = Set(category.sizePresets)
+            if trimmed(colour).isEmpty { Task { await detectColour() } }
         }
         .onChange(of: category) { _, newValue in
             // New category: start from its presets plus any custom sizes the owner added.
@@ -288,9 +293,28 @@ struct PublishView: View {
             }
 
             LabeledField(title: "Colour") {
-                TextField("e.g. Emerald green with gold", text: $colour)
-                    .textInputAutocapitalization(.sentences)
-                    .focused($focusedField, equals: .colour)
+                HStack(spacing: 8) {
+                    TextField(isDetectingColour ? "Reading the colour from your photo..." : "e.g. Emerald green with gold", text: $colour)
+                        .textInputAutocapitalization(.words)
+                        .focused($focusedField, equals: .colour)
+                    if isDetectingColour { ProgressView().tint(.numeraGold) }
+                }
+            }
+            if flow.jpeg != nil {
+                HStack(spacing: 10) {
+                    Button {
+                        Task { await detectColour(force: true) }
+                    } label: {
+                        Label(trimmed(colour).isEmpty ? "Detect colour from photo" : "Detect again", systemImage: "eyedropper")
+                            .font(.subheadline.weight(.semibold))
+                    }
+                    .foregroundStyle(isDetectingColour ? Color.numeraEmerald.opacity(0.35) : Color.numeraEmerald)
+                    .disabled(isDetectingColour)
+                    Spacer()
+                }
+            }
+            if let colourNotice {
+                Text(colourNotice).font(.caption).foregroundStyle(Color.numeraEmerald.opacity(0.65))
             }
 
             chipGroup(title: "Work / embellishment", options: PieceDetails.work, selection: $selectedWork)
@@ -356,6 +380,25 @@ struct PublishView: View {
             nameNotice = "Written by AI. Tap the name to edit it."
         } catch {
             nameNotice = error.localizedDescription
+        }
+    }
+
+    /// Reads the true garment colour from the owner's original photo (not the AI photo,
+    /// which can shift shades). Never overwrites a colour the owner typed meanwhile,
+    /// unless they tapped "Detect again".
+    private func detectColour(force: Bool = false) async {
+        guard let jpeg = flow.jpeg, !isDetectingColour else { return }
+        let typedBefore = trimmed(colour)
+        isDetectingColour = true
+        colourNotice = nil
+        defer { isDetectingColour = false }
+        do {
+            let detected = try await api.detectColour(jpeg: jpeg, category: category)
+            guard force || trimmed(colour) == typedBefore else { return }
+            colour = detected
+            colourNotice = "Colour read from your photo by AI. Tap it to edit."
+        } catch {
+            colourNotice = error.localizedDescription
         }
     }
 

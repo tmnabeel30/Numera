@@ -186,3 +186,8 @@ struct NameRequest: Encodable {
 struct NameResponse: Decodable {
     let name: String
 }
+
+struct ColourResponse: Decodable {
+    let colour: String
+    let base: String?
+}

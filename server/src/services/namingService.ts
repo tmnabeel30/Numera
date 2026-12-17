@@ -140,3 +140,83 @@ export async function suggestName(input: NamingInput): Promise<string> {
   }
   return name;
 }
+
+// ---------------------------------------------------------------------------
+// Colour detection: reads the garment's true colour from the owner's original
+// photo and names it the way a couture catalogue would ("Oxblood Maroon").
+// ---------------------------------------------------------------------------
+
+const COLOUR_SYSTEM = [
+  'You are the colour specialist for Numera, an upscale women\'s ethnic-wear boutique in Delhi (Pakistani suits, lehengas, abayas).',
+  'Look at the photo and identify the TRUE colour of the garment itself, as a customer would see it in person.',
+  'Accuracy comes first: ignore the background, the hanger, mannequin or model\'s skin and hair, and correct for warm/yellow indoor light, shadows and phone white balance.',
+  'Name the main colour first. Add one accent colour only if it is clearly prominent (large embroidery, border or a second fabric), joined with "&" or "with".',
+  'Then make it sound expensive: pair each true colour word with a refined descriptor a luxury label would use, e.g. "Oxblood Maroon", "Champagne Gold", "Midnight Navy", "Dusty Rose Pink", "Bottle Green", "Ivory & Antique Gold", "Mauve with Silver".',
+  'The plain colour word (maroon, pink, green, navy, black, ivory, gold, etc.) MUST stay in the name, so it is never misleading. Never name a colour that is not in the photo.',
+  '2 to 6 words, under 40 characters, Title Case, no emojis or quotes.',
+].join(' ');
+
+const COLOUR_SCHEMA = {
+  type: 'object',
+  properties: {
+    colour: { type: 'string', description: 'Luxe but accurate colour name, e.g. "Oxblood Maroon" or "Ivory & Antique Gold".' },
+    base: { type: 'string', description: 'The plain colour family of the main colour, e.g. "maroon", "pink", "black".' },
+  },
+  required: ['colour', 'base'],
+  additionalProperties: false,
+} as const;
+
+export async function detectColour(
+  photo: { data: string; mediaType: 'image/jpeg' | 'image/png' | 'image/webp' },
+  category: StudioCategory,
+): Promise<{ colour: string; base: string }> {
+  const anthropic = getClient();
+  let response: Anthropic.Beta.BetaMessage;
+  try {
+    response = await anthropic.beta.messages.create({
+      model: MODEL,
+      max_tokens: 3000,
+      system: COLOUR_SYSTEM,
+      output_config: { effort: 'medium', format: { type: 'json_schema', schema: COLOUR_SCHEMA } },
+      betas: ['server-side-fallback-2026-07-01'],
+      fallbacks: 'default',
+      messages: [
+        {
+          role: 'user',
+          content: [
+            { type: 'image', source: { type: 'base64', media_type: photo.mediaType, data: photo.data } },
+            { type: 'text', text: `This is the owner's own photo of a ${CATEGORY_LABEL[category]}. What colour is the garment?` },
+          ],
+        },
+      ],
+    });
+  } catch (err) {
+    if (err instanceof Anthropic.AuthenticationError || err instanceof Anthropic.PermissionDeniedError) {
+      throw new StudioError(502, 'provider_error', 'The Claude API key is invalid. Update ANTHROPIC_API_KEY on the server.');
+    }
+    if (err instanceof Anthropic.RateLimitError) {
+      throw new StudioError(429, 'rate_limited', 'AI colour detection is busy. Type the colour or try again in a minute.');
+    }
+    // eslint-disable-next-line no-console
+    console.error('[colour] request failed:', err instanceof Error ? err.message.slice(0, 200) : String(err));
+    throw new StudioError(502, 'provider_error', 'Could not detect the colour right now. Type it instead.');
+  }
+
+  if (response.stop_reason === 'refusal') {
+    throw new StudioError(502, 'provider_error', 'The AI could not read the colour. Type it instead.');
+  }
+  const text = response.content.find((b): b is Anthropic.Beta.BetaTextBlock => b.type === 'text')?.text ?? '';
+  let colour = '';
+  let base = '';
+  try {
+    const parsed = JSON.parse(text) as { colour?: unknown; base?: unknown };
+    if (typeof parsed.colour === 'string') colour = cleanName(parsed.colour).slice(0, 48);
+    if (typeof parsed.base === 'string') base = cleanName(parsed.base).toLowerCase().slice(0, 24);
+  } catch {
+    /* fall through */
+  }
+  if (colour.length < 3) {
+    throw new StudioError(502, 'provider_error', 'The AI could not read the colour. Type it instead.');
+  }
+  return { colour, base };
+}

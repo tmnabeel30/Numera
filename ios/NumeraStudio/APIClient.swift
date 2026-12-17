@@ -181,6 +181,18 @@ final class APIClient: ObservableObject {
         return response.name
     }
 
+    /// Claude reads the garment's true colour from the original photo and names it (e.g. "Oxblood Maroon").
+    func detectColour(jpeg: Data, category: GarmentCategory) async throws -> String {
+        var form = MultipartFormData()
+        form.addField("category", category.rawValue)
+        form.addFile("file", filename: "piece.jpg", mimeType: "image/jpeg", data: jpeg)
+        let response: ColourResponse = try await send(
+            path: "studio/colour", method: "POST",
+            body: form.finalized(), contentType: form.contentType, trackSlow: false
+        )
+        return response.colour
+    }
+
     func createProduct(_ input: ProductInput) async throws -> CreatedProduct {
         let body = try JSONEncoder().encode(input)
         return try await send(path: "products", method: "POST", body: body, contentType: "application/json")
