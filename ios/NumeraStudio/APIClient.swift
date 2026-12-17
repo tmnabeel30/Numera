@@ -132,12 +132,14 @@ final class APIClient: ObservableObject {
     }
 
     /// POST /api/studio/generate -> job ids.
-    func generate(jpeg: Data, category: GarmentCategory, scene: StudioScene, variants: Int) async throws -> [String] {
+    func generate(jpegs: [Data], category: GarmentCategory, scene: StudioScene, variants: Int) async throws -> [String] {
         var form = MultipartFormData()
         form.addField("category", category.rawValue)
         form.addField("scene", scene.rawValue)
         form.addField("variants", String(min(max(variants, 1), 3)))
-        form.addFile("file", filename: "piece.jpg", mimeType: "image/jpeg", data: jpeg)
+        for (i, data) in jpegs.prefix(4).enumerated() {
+            form.addFile("file", filename: "piece-\(i + 1).jpg", mimeType: "image/jpeg", data: data)
+        }
         let response: GenerateResponse = try await send(
             path: "studio/generate", method: "POST",
             body: form.finalized(), contentType: form.contentType
@@ -182,10 +184,12 @@ final class APIClient: ObservableObject {
     }
 
     /// Claude reads the garment's true colour from the original photo and names it (e.g. "Oxblood Maroon").
-    func detectColour(jpeg: Data, category: GarmentCategory) async throws -> String {
+    func detectColour(jpegs: [Data], category: GarmentCategory) async throws -> String {
         var form = MultipartFormData()
         form.addField("category", category.rawValue)
-        form.addFile("file", filename: "piece.jpg", mimeType: "image/jpeg", data: jpeg)
+        for (i, data) in jpegs.prefix(4).enumerated() {
+            form.addFile("file", filename: "piece-\(i + 1).jpg", mimeType: "image/jpeg", data: data)
+        }
         let response: ColourResponse = try await send(
             path: "studio/colour", method: "POST",
             body: form.finalized(), contentType: form.contentType, trackSlow: false

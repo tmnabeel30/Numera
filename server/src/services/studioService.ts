@@ -94,11 +94,14 @@ const SCENE_WORDING: Record<StudioScene, string> = {
 };
 
 /** Builds the image prompt. Exported so it can be sanity-checked in isolation. */
-export function buildStudioPrompt(category: StudioCategory, scene: StudioScene = 'studio'): string {
+export function buildStudioPrompt(category: StudioCategory, scene: StudioScene = 'studio', photoCount = 1): string {
   const g = GARMENT_WORDING[category];
+  const many = photoCount > 1;
   return [
     `Create a professional e-commerce catalogue photograph for Numera, a women's ethnic-wear boutique in Delhi, India, showing ${g.name}.`,
-    `The attached reference image is a rough phone photo of the real garment (it may be on a hanger, on a mannequin, laid flat, or worn by a person). Reproduce ${g.parts}.`,
+    many
+      ? `The ${photoCount} attached reference images are rough phone photos of ONE AND THE SAME real garment, taken from different angles or as close-ups (front, back, sleeves, embroidery detail, dupatta). Combine what they show into a single garment: use the wide shots for overall shape and length, and the close-ups for exact embroidery, print and border detail. Reproduce ${g.parts}.`
+      : `The attached reference image is a rough phone photo of the real garment (it may be on a hanger, on a mannequin, laid flat, or worn by a person). Reproduce ${g.parts}.`,
     'The garment must be IDENTICAL to the reference: same colours and shades, same fabric and sheen, same embroidery, prints, motifs, borders, lace and embellishment placement, same neckline, sleeve style and length, same garment length and silhouette, and same dupatta (if present). Do not redesign, restyle, simplify, add or remove any part of the garment; do not invent pieces that are not in the reference.',
     `Dress the garment on a NEW, AI-generated adult South Asian female model (mid-twenties to mid-thirties), modest and elegant, with a natural, confident, graceful pose and a soft, pleasant expression. ${g.styling}`,
     'IMPORTANT: Do NOT copy the face, identity, body, skin, hair or any distinguishing features of any person who appears in the reference photo. Use the reference ONLY for the garment. The model must be a completely different, fictional person.',
@@ -224,8 +227,7 @@ async function startOne(requestBody: string): Promise<string> {
  * informative error is thrown (plan > key/permission > rate limit > other).
  */
 export async function startGenerations(
-  image: Buffer,
-  mimeType: string,
+  photos: { buffer: Buffer; mimeType: string }[],
   category: StudioCategory,
   scene: StudioScene,
   variants: number,
@@ -233,17 +235,17 @@ export async function startGenerations(
   const count = Math.min(Math.max(Math.trunc(variants) || 1, 1), 3);
   // Free Cloudflare Workers AI takes precedence when it is configured.
   if (isCloudflareConfigured()) {
-    return startCloudflareGenerations(image, buildStudioPrompt(category, scene), count);
+    return startCloudflareGenerations(photos.map((p) => p.buffer), buildStudioPrompt(category, scene, photos.length), count);
   }
   apiKey(); // fail fast with not_configured
   // One request = one image; the body is identical for every variant, so encode the
   // photo (base64 is ~1.33x the upload) and serialise the JSON exactly once.
   const requestBody = JSON.stringify({
     model_id: MODEL_ID,
-    prompt: buildStudioPrompt(category, scene),
+    prompt: buildStudioPrompt(category, scene, photos.length),
     aspect_ratio: '3:4',
     resolution: '2K',
-    images: [{ type: 'inline_base64', content_base64: image.toString('base64'), mime_type: mimeType }],
+    images: photos.map((p) => ({ type: 'inline_base64', content_base64: p.buffer.toString('base64'), mime_type: p.mimeType })),
   });
   const results = await Promise.allSettled(Array.from({ length: count }, () => startOne(requestBody)));
 

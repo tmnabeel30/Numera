@@ -66,11 +66,13 @@ function cloudflareMessage(body: unknown): string {
 }
 
 /** Runs one generation on Cloudflare and returns the PNG/JPEG bytes. */
-async function runOnce(reference: Buffer, prompt: string, seed: number): Promise<{ bytes: Buffer; mime: string }> {
+async function runOnce(references: Buffer[], prompt: string, seed: number): Promise<{ bytes: Buffer; mime: string }> {
   const url = `https://api.cloudflare.com/client/v4/accounts/${encodeURIComponent(env.cloudflareAccountId)}/ai/run/${env.cloudflareImageModel}`;
   const form = new FormData();
   form.append('prompt', prompt);
-  form.append('input_image_0', new Blob([new Uint8Array(reference)], { type: 'image/jpeg' }), 'reference.jpg');
+  references.forEach((ref, i) => {
+    form.append(`input_image_${i}`, new Blob([new Uint8Array(ref)], { type: 'image/jpeg' }), `reference-${i}.jpg`);
+  });
   form.append('width', String(OUTPUT_WIDTH));
   form.append('height', String(OUTPUT_HEIGHT));
   form.append('seed', String(seed));
@@ -134,13 +136,15 @@ async function runOnce(reference: Buffer, prompt: string, seed: number): Promise
  * an exhausted daily quota or an unreadable photo comes back to the app as a clear
  * error instead of a job that silently fails; any further variants run in the background.
  */
-export async function startCloudflareGenerations(image: Buffer, prompt: string, count: number): Promise<{ id: string }[]> {
-  const reference = await prepareReference(image);
+export const MAX_REFERENCES = 4; // FLUX.2 takes up to 4 reference images
+
+export async function startCloudflareGenerations(images: Buffer[], prompt: string, count: number): Promise<{ id: string }[]> {
+  const references = await Promise.all(images.slice(0, MAX_REFERENCES).map(prepareReference));
   const ids = Array.from({ length: count }, () => `cf_${randomBytes(12).toString('hex')}`);
 
   const runVariant = async (id: string, index: number): Promise<void> => {
     setJob(id, { status: 'generating' });
-    const { bytes, mime } = await runOnce(reference, prompt, (Date.now() + index * 7919) % 2_147_483_647);
+    const { bytes, mime } = await runOnce(references, prompt, (Date.now() + index * 7919) % 2_147_483_647);
     let imageUrl: string;
     try {
       imageUrl = await uploadImage(bytes, mime);

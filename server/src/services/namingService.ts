@@ -167,7 +167,7 @@ const COLOUR_SCHEMA = {
 } as const;
 
 export async function detectColour(
-  photo: { data: string; mediaType: 'image/jpeg' | 'image/png' | 'image/webp' },
+  photos: { data: string; mediaType: 'image/jpeg' | 'image/png' | 'image/webp' }[],
   category: StudioCategory,
 ): Promise<{ colour: string; base: string }> {
   const anthropic = getClient();
@@ -184,8 +184,14 @@ export async function detectColour(
         {
           role: 'user',
           content: [
-            { type: 'image', source: { type: 'base64', media_type: photo.mediaType, data: photo.data } },
-            { type: 'text', text: `This is the owner's own photo of a ${CATEGORY_LABEL[category]}. What colour is the garment?` },
+            ...photos.map((p) => ({ type: 'image' as const, source: { type: 'base64' as const, media_type: p.mediaType, data: p.data } })),
+            {
+              type: 'text',
+              text:
+                photos.length > 1
+                  ? `These ${photos.length} photos are the owner's own photos of ONE ${CATEGORY_LABEL[category]} from different angles. Lighting may differ between them; judge the true colour across all of them. What colour is the garment?`
+                  : `This is the owner's own photo of a ${CATEGORY_LABEL[category]}. What colour is the garment?`,
+            },
           ],
         },
       ],

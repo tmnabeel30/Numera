@@ -387,13 +387,14 @@ struct PublishView: View {
     /// which can shift shades). Never overwrites a colour the owner typed meanwhile,
     /// unless they tapped "Detect again".
     private func detectColour(force: Bool = false) async {
-        guard let jpeg = flow.jpeg, !isDetectingColour else { return }
+        let jpegs = flow.jpegs
+        guard !jpegs.isEmpty, !isDetectingColour else { return }
         let typedBefore = trimmed(colour)
         isDetectingColour = true
         colourNotice = nil
         defer { isDetectingColour = false }
         do {
-            let detected = try await api.detectColour(jpeg: jpeg, category: category)
+            let detected = try await api.detectColour(jpegs: jpegs, category: category)
             guard force || trimmed(colour) == typedBefore else { return }
             colour = detected
             colourNotice = "Colour read from your photo by AI. Tap it to edit."

@@ -18,18 +18,19 @@ import { detectColour, isNamingConfigured, suggestName } from '../services/namin
 /**
  * Numera Studio (owner-only):
  *   GET  /api/studio/status    -> {configured}
- *   POST /api/studio/generate  -> 201 {jobs: [{id}]}   (multipart: file, category, scene, variants)
+ *   POST /api/studio/generate  -> 201 {jobs: [{id}]}   (multipart: file x1-4 (same piece), category, scene, variants)
  *   GET  /api/studio/jobs/:id  -> {id, status, image_url?, error?}
  *   POST /api/studio/name      -> {name}   (JSON: category, fabric, colour, work, pieces, occasion, notes?, image_url?)
- *   POST /api/studio/colour    -> {colour, base}   (multipart: file = the owner's original photo, category)
+ *   POST /api/studio/colour    -> {colour, base}   (multipart: file x1-4 = the owner's original photos, category)
  * Errors: {"error": string, "code": string}.
  */
 
 const MAX_UPLOAD_BYTES = 8 * 1024 * 1024;
+const MAX_PHOTOS = 4; // photos of one piece (angles, close-ups)
 
 const upload = multer({
   storage: multer.memoryStorage(),
-  limits: { fileSize: MAX_UPLOAD_BYTES, files: 1, fields: 10 },
+  limits: { fileSize: MAX_UPLOAD_BYTES, files: MAX_PHOTOS, fields: 10 },
   fileFilter: (_req, file, cb) => {
     // The real type is sniffed from the bytes later; some clients send octet-stream.
     if (file.mimetype.startsWith('image/') || file.mimetype === 'application/octet-stream') cb(null, true);
@@ -62,15 +63,15 @@ function requireConfigured(_req: Request, res: Response, next: NextFunction): vo
 
 /** Runs multer and turns its errors (size, field count, file type) into 400 bad_request. */
 function receivePhoto(req: Request, res: Response, next: NextFunction): void {
-  upload.single('file')(req, res, (err: unknown) => {
+  upload.array('file', MAX_PHOTOS)(req, res, (err: unknown) => {
     if (!err) return next();
     if (err instanceof StudioError) return sendError(res, err);
     if (err instanceof multer.MulterError) {
       const message =
         err.code === 'LIMIT_FILE_SIZE'
           ? 'Photo is too large - the limit is 8 MB.'
-          : err.code === 'LIMIT_UNEXPECTED_FILE'
-            ? 'Send the photo in a single field named "file".'
+          : err.code === 'LIMIT_UNEXPECTED_FILE' || err.code === 'LIMIT_FILE_COUNT'
+            ? `Send up to ${MAX_PHOTOS} photos, each in a field named "file".`
             : `Invalid upload (${err.code}).`;
       return sendError(res, new StudioError(400, 'bad_request', message));
     }
@@ -91,19 +92,24 @@ function field(body: unknown, name: string): string | undefined {
   return typeof v === 'string' && v.trim() !== '' ? v.trim() : undefined;
 }
 
+/** All uploaded photos of the piece, each checked to really be a JPEG/PNG/WebP. */
+function uploadedPhotos(req: Request): { buffer: Buffer; mimeType: 'image/jpeg' | 'image/png' | 'image/webp' }[] {
+  const files = (Array.isArray(req.files) ? req.files : []).filter((f) => f.size > 0);
+  if (files.length === 0) throw new StudioError(400, 'bad_request', 'No photo provided (multipart field "file").');
+  return files.map((f) => {
+    const mimeType = sniffImageType(f.buffer);
+    if (!mimeType) throw new StudioError(400, 'bad_request', 'Unsupported image format - please send JPEG, PNG or WebP photos.');
+    return { buffer: f.buffer, mimeType };
+  });
+}
+
 async function status(_req: AuthedRequest, res: Response): Promise<void> {
   res.json({ configured: isStudioConfigured() });
 }
 
 async function generate(req: AuthedRequest, res: Response, next: NextFunction): Promise<void> {
   try {
-    const file = req.file;
-    if (!file || file.size === 0) throw new StudioError(400, 'bad_request', 'No photo provided (multipart field "file").');
-
-    const mimeType = sniffImageType(file.buffer);
-    if (!mimeType) {
-      throw new StudioError(400, 'bad_request', 'Unsupported image format - please send a JPEG, PNG or WebP photo.');
-    }
+    const photos = uploadedPhotos(req);
 
     const category = field(req.body, 'category');
     if (!category || !(STUDIO_CATEGORIES as readonly string[]).includes(category)) {
@@ -119,8 +125,7 @@ async function generate(req: AuthedRequest, res: Response, next: NextFunction): 
     if (!/^[1-3]$/.test(variantsRaw)) throw new StudioError(400, 'bad_request', 'variants must be 1, 2 or 3.');
 
     const jobs = await startGenerations(
-      file.buffer,
-      mimeType,
+      photos,
       category as StudioCategory,
       scene as StudioScene,
       Number(variantsRaw),
@@ -179,23 +184,25 @@ async function name(req: Request, res: Response, next: NextFunction): Promise<vo
 /** Reads the garment colour from the owner's original photo (true colour, luxe name). */
 async function colour(req: AuthedRequest, res: Response, next: NextFunction): Promise<void> {
   try {
-    const file = req.file;
-    if (!file || file.size === 0) throw new StudioError(400, 'bad_request', 'No photo provided (multipart field "file").');
-    if (!sniffImageType(file.buffer)) {
-      throw new StudioError(400, 'bad_request', 'Unsupported image format - please send a JPEG, PNG or WebP photo.');
-    }
+    const photos = uploadedPhotos(req);
     const category = field(req.body, 'category');
     if (!category || !(STUDIO_CATEGORIES as readonly string[]).includes(category)) {
       throw new StudioError(400, 'bad_request', 'category must be one of: suit, abaya, lehenga.');
     }
-    let jpeg: Buffer;
+    let jpegs: Buffer[];
     try {
-      // 1568px is the most detail Claude uses; keep colours faithful (no recompression artefacts).
-      jpeg = await sharp(file.buffer).rotate().resize(1568, 1568, { fit: 'inside', withoutEnlargement: true }).jpeg({ quality: 92 }).toBuffer();
+      // 1568px is the most detail Claude uses (smaller when several photos are sent together).
+      const side = photos.length > 1 ? 1092 : 1568;
+      jpegs = await Promise.all(
+        photos.map((p) => sharp(p.buffer).rotate().resize(side, side, { fit: 'inside', withoutEnlargement: true }).jpeg({ quality: 92 }).toBuffer()),
+      );
     } catch {
-      throw new StudioError(400, 'bad_request', 'The photo could not be read. Please try another photo.');
+      throw new StudioError(400, 'bad_request', 'A photo could not be read. Please try another photo.');
     }
-    const result = await detectColour({ data: jpeg.toString('base64'), mediaType: 'image/jpeg' }, category as StudioCategory);
+    const result = await detectColour(
+      jpegs.map((j) => ({ data: j.toString('base64'), mediaType: 'image/jpeg' as const })),
+      category as StudioCategory,
+    );
     res.json(result);
   } catch (err) {
     next(err);

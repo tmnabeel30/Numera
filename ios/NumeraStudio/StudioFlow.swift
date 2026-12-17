@@ -15,9 +15,16 @@ enum StudioRoute: Hashable {
 final class StudioFlow: ObservableObject {
     @Published var path: [StudioRoute] = []
 
-    // Capture
-    @Published var preview: UIImage?
-    @Published var jpeg: Data?
+    // Capture: up to `maxPhotos` photos of the SAME piece (front, back, close-ups).
+    static let maxPhotos = 4
+    @Published private(set) var photos: [PreparedPhoto] = []
+    /// Which photo is shown large on the capture screen.
+    @Published var selectedPhoto = 0
+    var preview: UIImage? { photos.indices.contains(selectedPhoto) ? photos[selectedPhoto].preview : photos.first?.preview }
+    /// First photo (kept for screens that need just one).
+    var jpeg: Data? { photos.first?.jpeg }
+    var jpegs: [Data] { photos.map(\.jpeg) }
+    var canAddPhoto: Bool { photos.count < Self.maxPhotos }
     @Published var category: GarmentCategory = .lehenga
     @Published var scene: StudioScene = .studio
     @Published var variants: Int = 2
@@ -31,15 +38,15 @@ final class StudioFlow: ObservableObject {
     @Published var isUploadingOriginal = false
     @Published var captureError: APIError?
 
-    /// URL of the original photo once uploaded (so we never upload it twice).
-    private var originalURL: String?
+    /// URLs of the original photos once uploaded (so we never upload them twice).
+    private var originalURLs: [String]?
 
     /// True while a new photo is being resized / encoded in the background.
     @Published private(set) var isPreparingPhoto = false
     /// Bumped on every photo change so a slow, older preparation can't overwrite a newer one.
     private var photoToken = 0
 
-    /// Camera result. Resizing a 12-48 MP photo is done off the main thread.
+    /// Camera result (added to the piece's photos). Resizing a 12-48 MP photo is done off the main thread.
     func setPhoto(_ image: UIImage) async {
         await applyPrepared { ImageProcessing.preparedJPEG(from: image) }
     }
@@ -50,28 +57,40 @@ final class StudioFlow: ObservableObject {
     }
 
     private func applyPrepared(_ work: @escaping @Sendable () -> PreparedPhoto?) async {
+        guard canAddPhoto else {
+            captureError = .network("You can add up to \(Self.maxPhotos) photos of one piece.")
+            return
+        }
         photoToken += 1
         let token = photoToken
         isPreparingPhoto = true
         let prepared = await Task.detached(priority: .userInitiated) { work() }.value
-        guard token == photoToken else { return }   // superseded by a newer photo
-        isPreparingPhoto = false
+        if token == photoToken { isPreparingPhoto = false }
         guard let prepared else {
             captureError = .network("Couldn't read that photo. Please try another one.")
             return
         }
-        preview = prepared.preview
-        jpeg = prepared.jpeg
-        originalURL = nil
+        guard canAddPhoto else { return }
+        photos.append(prepared)
+        selectedPhoto = photos.count - 1
+        originalURLs = nil
+        captureError = nil
+    }
+
+    func removePhoto(at index: Int) {
+        guard photos.indices.contains(index) else { return }
+        photos.remove(at: index)
+        selectedPhoto = min(selectedPhoto, max(photos.count - 1, 0))
+        originalURLs = nil
         captureError = nil
     }
 
     func clearPhoto() {
         photoToken += 1
         isPreparingPhoto = false
-        preview = nil
-        jpeg = nil
-        originalURL = nil
+        photos = []
+        selectedPhoto = 0
+        originalURLs = nil
         captureError = nil
     }
 
@@ -94,12 +113,12 @@ final class StudioFlow: ObservableObject {
     }
 
     func generate(api: APIClient) async {
-        guard let jpeg, !isGenerating else { return }
+        guard !photos.isEmpty, !isGenerating else { return }
         isGenerating = true
         captureError = nil
         defer { isGenerating = false }
         do {
-            let ids = try await api.generate(jpeg: jpeg, category: category, scene: scene, variants: variants)
+            let ids = try await api.generate(jpegs: jpegs, category: category, scene: scene, variants: variants)
             guard !ids.isEmpty else {
                 captureError = .invalidResponse
                 return
@@ -114,21 +133,22 @@ final class StudioFlow: ObservableObject {
         }
     }
 
-    /// Uploads the original photo and goes straight to the publish form.
+    /// Uploads the original photos and goes straight to the publish form.
     /// Returns an error to show on the calling screen, if any.
     @discardableResult
     func publishOriginal(api: APIClient) async -> APIError? {
-        guard let jpeg, !isUploadingOriginal else { return nil }
-        if let originalURL {
-            path.append(.publish(imageURLs: [originalURL]))
+        guard !photos.isEmpty, !isUploadingOriginal else { return nil }
+        if let originalURLs {
+            path.append(.publish(imageURLs: originalURLs))
             return nil
         }
         isUploadingOriginal = true
         defer { isUploadingOriginal = false }
         do {
-            let url = try await api.upload(jpeg: jpeg)
-            originalURL = url
-            path.append(.publish(imageURLs: [url]))
+            var urls: [String] = []
+            for data in jpegs { urls.append(try await api.upload(jpeg: data)) }
+            originalURLs = urls
+            path.append(.publish(imageURLs: urls))
             return nil
         } catch let error as APIError {
             return error

@@ -6,7 +6,7 @@ struct CaptureView: View {
     @EnvironmentObject private var api: APIClient
     @EnvironmentObject private var flow: StudioFlow
 
-    @State private var pickerItem: PhotosPickerItem?
+    @State private var pickerItems: [PhotosPickerItem] = []
     @State private var showCamera = false
     @State private var isLoadingPhoto = false
     @State private var confirmSignOut = false
@@ -16,7 +16,7 @@ struct CaptureView: View {
             VStack(spacing: 18) {
                 intro
                 photoCard
-                if flow.preview != nil {
+                if !flow.photos.isEmpty {
                     optionsCard
                     actionArea
                 }
@@ -56,9 +56,9 @@ struct CaptureView: View {
             )
             .ignoresSafeArea()
         }
-        .onChange(of: pickerItem) { _, item in
-            guard let item else { return }
-            Task { await loadPicked(item) }
+        .onChange(of: pickerItems) { _, items in
+            guard !items.isEmpty else { return }
+            Task { await loadPicked(items) }
         }
         .task {
             if flow.aiConfigured == nil { await flow.loadStatus(api: api) }
@@ -73,7 +73,7 @@ struct CaptureView: View {
             Text("Photograph a piece")
                 .font(.numeraTitle(28))
                 .foregroundStyle(Color.numeraEmerald)
-            Text("Photograph one of your own pieces, flat or on a hanger, in good light.")
+            Text("Add up to \(StudioFlow.maxPhotos) photos of the same piece: front, back and close-ups of the work. More angles give the AI a better picture.")
                 .font(.subheadline)
                 .foregroundStyle(Color.numeraEmerald.opacity(0.7))
         }
@@ -86,7 +86,7 @@ struct CaptureView: View {
             ZStack {
                 RoundedRectangle(cornerRadius: 14, style: .continuous)
                     .fill(Color.numeraEmeraldSoft)
-                if let preview = flow.preview {
+                if let preview = flow.preview, !(flow.photos.isEmpty) {
                     Image(uiImage: preview)
                         .resizable()
                         .scaledToFit()
@@ -113,21 +113,67 @@ struct CaptureView: View {
             .frame(maxWidth: .infinity)
             .frame(minHeight: 260, maxHeight: 420)
 
-            let hasPhoto = flow.preview != nil
-            HStack(spacing: 10) {
-                if CameraPicker.isAvailable {
-                    Button {
-                        showCamera = true
-                    } label: {
-                        Label(flow.preview == nil ? "Take photo" : "Retake", systemImage: "camera")
+            if !flow.photos.isEmpty { thumbnailStrip }
+
+            let hasPhoto = !flow.photos.isEmpty
+            let remaining = StudioFlow.maxPhotos - flow.photos.count
+            if remaining > 0 {
+                HStack(spacing: 10) {
+                    if CameraPicker.isAvailable {
+                        Button {
+                            showCamera = true
+                        } label: {
+                            Label(hasPhoto ? "Add photo" : "Take photo", systemImage: "camera")
+                        }
+                        .buttonStyle(NumeraSecondaryButtonStyle())
+                    }
+                    PhotosPicker(selection: $pickerItems, maxSelectionCount: remaining, selectionBehavior: .ordered, matching: .images, photoLibrary: .shared()) {
+                        Label(hasPhoto ? "Add from library" : "Choose photos", systemImage: "photo.on.rectangle")
                     }
                     .buttonStyle(NumeraSecondaryButtonStyle())
                 }
-                PhotosPicker(selection: $pickerItem, matching: .images, photoLibrary: .shared()) {
-                    Label(hasPhoto ? "Choose another" : "Choose photo", systemImage: "photo.on.rectangle")
-                }
-                .buttonStyle(NumeraSecondaryButtonStyle())
+            } else {
+                Text("\(StudioFlow.maxPhotos) photos added - that's the most the AI can use.")
+                    .font(.footnote)
+                    .foregroundStyle(Color.numeraEmerald.opacity(0.6))
             }
+        }
+    }
+
+    /// Small previews of every photo of this piece; tap to view, x to remove.
+    private var thumbnailStrip: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 10) {
+                ForEach(Array(flow.photos.enumerated()), id: \.offset) { index, photo in
+                    ZStack(alignment: .topTrailing) {
+                        Image(uiImage: photo.preview)
+                            .resizable()
+                            .scaledToFill()
+                            .frame(width: 64, height: 80)
+                            .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+                            .overlay(
+                                RoundedRectangle(cornerRadius: 10, style: .continuous)
+                                    .stroke(index == flow.selectedPhoto ? Color.numeraGold : Color.clear, lineWidth: 2.5)
+                            )
+                            .onTapGesture { flow.selectedPhoto = index }
+                        Button {
+                            flow.removePhoto(at: index)
+                        } label: {
+                            Image(systemName: "xmark.circle.fill")
+                                .font(.system(size: 20))
+                                .symbolRenderingMode(.palette)
+                                .foregroundStyle(Color.white, Color.black.opacity(0.6))
+                        }
+                        .offset(x: 6, y: -6)
+                        .accessibilityLabel("Remove photo \(index + 1)")
+                    }
+                }
+                if flow.isPreparingPhoto || isLoadingPhoto {
+                    ProgressView().tint(.numeraGold).frame(width: 64, height: 80)
+                }
+            }
+            .padding(.top, 6)
+            .padding(.trailing, 6)
         }
     }
 
@@ -176,7 +222,7 @@ struct CaptureView: View {
                         } else {
                             Image(systemName: "sparkles")
                         }
-                        Text(flow.isGenerating ? "Sending to the studio..." : "Make professional photos")
+                        Text(flow.isGenerating ? "Sending to the studio..." : flow.photos.count > 1 ? "Make professional photos from \(flow.photos.count) photos" : "Make professional photos")
                     }
                 }
                 .buttonStyle(NumeraPrimaryButtonStyle())
@@ -206,7 +252,7 @@ struct CaptureView: View {
         } label: {
             HStack(spacing: 8) {
                 if flow.isUploadingOriginal { ProgressView() }
-                Text(flow.isUploadingOriginal ? "Uploading photo..." : "Publish original photo instead")
+                Text(flow.isUploadingOriginal ? "Uploading..." : flow.photos.count > 1 ? "Publish original photos instead" : "Publish original photo instead")
             }
         }
         .disabled(flow.isGenerating || flow.isUploadingOriginal || flow.isPreparingPhoto || flow.jpeg == nil)
@@ -214,20 +260,23 @@ struct CaptureView: View {
 
     // MARK: Actions
 
-    private func loadPicked(_ item: PhotosPickerItem) async {
+    private func loadPicked(_ items: [PhotosPickerItem]) async {
         isLoadingPhoto = true
         defer {
             isLoadingPhoto = false
-            pickerItem = nil
+            pickerItems = []
         }
-        do {
-            if let data = try await item.loadTransferable(type: Data.self) {
-                await flow.setPhoto(data: data)
-            } else {
-                flow.captureError = .network("Couldn't open that photo. Please choose another one.")
+        for item in items {
+            guard flow.canAddPhoto else { break }
+            do {
+                if let data = try await item.loadTransferable(type: Data.self) {
+                    await flow.setPhoto(data: data)
+                } else {
+                    flow.captureError = .network("Couldn't open one of the photos. Please choose another one.")
+                }
+            } catch {
+                flow.captureError = .network("Couldn't open one of the photos. Please choose another one.")
             }
-        } catch {
-            flow.captureError = .network("Couldn't open that photo. Please choose another one.")
         }
     }
 }
