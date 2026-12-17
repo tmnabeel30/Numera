@@ -181,24 +181,15 @@ struct CaptureView: View {
         NumeraCard(title: "Photo details") {
             VStack(alignment: .leading, spacing: 6) {
                 Text("Category").font(.subheadline.weight(.medium)).foregroundStyle(Color.numeraEmerald)
-                Picker("Category", selection: $flow.category) {
-                    ForEach(GarmentCategory.allCases) { Text($0.label).tag($0) }
-                }
-                .pickerStyle(.segmented)
+                ChoiceChips(options: GarmentCategory.allCases, selection: $flow.category) { $0.label }
             }
             VStack(alignment: .leading, spacing: 6) {
                 Text("Scene").font(.subheadline.weight(.medium)).foregroundStyle(Color.numeraEmerald)
-                Picker("Scene", selection: $flow.scene) {
-                    ForEach(StudioScene.allCases) { Text($0.label).tag($0) }
-                }
-                .pickerStyle(.segmented)
+                ChoiceChips(options: StudioScene.allCases, selection: $flow.scene) { $0.label }
             }
             VStack(alignment: .leading, spacing: 6) {
                 Text("How many photos").font(.subheadline.weight(.medium)).foregroundStyle(Color.numeraEmerald)
-                Picker("Variants", selection: $flow.variants) {
-                    ForEach(1...3, id: \.self) { Text("\($0)").tag($0) }
-                }
-                .pickerStyle(.segmented)
+                ChoiceChips(options: Array(1...3), selection: $flow.variants) { "\($0)" }
             }
         }
     }

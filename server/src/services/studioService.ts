@@ -1,3 +1,4 @@
+import { CATEGORY_KEYS } from '../types';
 import { env } from '../env';
 import { uploadImage } from './storageService';
 import { getCloudflareJob, isCloudflareConfigured, isCloudflareJobId, startCloudflareGenerations } from './cloudflareStudio';
@@ -11,7 +12,7 @@ import { getCloudflareJob, isCloudflareConfigured, isCloudflareJobId, startCloud
  * and re-stored in Supabase Storage; the client only ever sees the permanent URL.
  */
 
-export const STUDIO_CATEGORIES = ['suit', 'abaya', 'lehenga'] as const;
+export const STUDIO_CATEGORIES = CATEGORY_KEYS;
 export const STUDIO_SCENES = ['studio', 'haveli', 'eid'] as const;
 export type StudioCategory = (typeof STUDIO_CATEGORIES)[number];
 export type StudioScene = (typeof STUDIO_SCENES)[number];
@@ -81,6 +82,55 @@ const GARMENT_WORDING: Record<StudioCategory, { name: string; parts: string; sty
     parts: 'the abaya, exactly as it appears in the reference, including any embellishment, cuffs, belt or overlay layers',
     styling:
       'She wears the abaya with a matching hijab that fully covers her hair and neck, in a colour that complements the abaya. Modest, graceful pose; no jewellery that draws attention away from the garment.',
+  },
+  gharara: {
+    name: "a gharara suit",
+    parts:
+      "the gharara suit: the kameez (tunic), the wide flared gharara bottoms gathered at the knee, and the dupatta (if one is shown), exactly as they appear in the reference",
+    styling:
+      "She wears it in a modest, elegant way, with the dupatta (if shown) draped over the shoulders or arm as is traditional; the full length of the kameez and the bottoms are visible. Minimal, tasteful jewellery. The full flare of the gharara is visible.",
+  },
+  patiala: {
+    name: "a Patiala suit",
+    parts:
+      "the Patiala suit: the kameez (tunic), the heavily pleated Patiala salwar and the dupatta (if one is shown), exactly as they appear in the reference",
+    styling:
+      "She wears it in a modest, elegant way, with the dupatta (if shown) draped over the shoulders or arm as is traditional; the full length of the kameez and the bottoms are visible. Minimal, tasteful jewellery. The pleats of the Patiala salwar are clearly visible.",
+  },
+  palazzo: {
+    name: "a palazzo suit",
+    parts:
+      "the palazzo suit: the kameez (tunic), the wide straight palazzo trousers and the dupatta (if one is shown), exactly as they appear in the reference",
+    styling:
+      "She wears it in a modest, elegant way, with the dupatta (if shown) draped over the shoulders or arm as is traditional; the full length of the kameez and the bottoms are visible. Minimal, tasteful jewellery.",
+  },
+  churidar: {
+    name: "a churidar suit",
+    parts:
+      "the churidar suit: the kameez or anarkali, the fitted churidar bottoms gathered at the ankle and the dupatta (if one is shown), exactly as they appear in the reference",
+    styling:
+      "She wears it in a modest, elegant way, with the dupatta (if shown) draped over the shoulders or arm as is traditional; the full length of the kameez and the bottoms are visible. Minimal, tasteful jewellery.",
+  },
+  kameez: {
+    name: "a kameez (long tunic)",
+    parts:
+      "the kameez exactly as it appears in the reference, including its neckline, sleeves, length, slits and embroidery",
+    styling:
+      "She wears the kameez with simple, plain matching bottoms that do not draw attention, so the kameez is the focus; its full length is visible. Minimal, tasteful jewellery.",
+  },
+  frock: {
+    name: "a frock / anarkali-style dress",
+    parts:
+      "the frock exactly as it appears in the reference, including its flare, length, neckline, sleeves, panels and embroidery (and the bottoms and dupatta if shown)",
+    styling:
+      "She wears the frock in a modest, elegant way; the full flare and hemline are visible. Minimal, tasteful jewellery.",
+  },
+  top: {
+    name: "a women's ethnic top / short kurti",
+    parts:
+      "the top exactly as it appears in the reference, including its neckline, sleeves, length and any print or embroidery",
+    styling:
+      "She wears the top with simple, plain bottoms that do not draw attention, so the top is the focus. Modest, elegant styling, minimal jewellery.",
   },
 };
 

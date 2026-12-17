@@ -113,7 +113,7 @@ async function generate(req: AuthedRequest, res: Response, next: NextFunction): 
 
     const category = field(req.body, 'category');
     if (!category || !(STUDIO_CATEGORIES as readonly string[]).includes(category)) {
-      throw new StudioError(400, 'bad_request', 'category must be one of: suit, abaya, lehenga.');
+      throw new StudioError(400, 'bad_request', `category must be one of: ${STUDIO_CATEGORIES.join(', ')}.`);
     }
 
     const scene = field(req.body, 'scene') ?? 'studio';
@@ -163,7 +163,7 @@ async function name(req: Request, res: Response, next: NextFunction): Promise<vo
   try {
     const category = text(req.body, 'category', 20, true);
     if (!(STUDIO_CATEGORIES as readonly string[]).includes(category)) {
-      throw new StudioError(400, 'bad_request', 'category must be one of: suit, abaya, lehenga.');
+      throw new StudioError(400, 'bad_request', `category must be one of: ${STUDIO_CATEGORIES.join(', ')}.`);
     }
     const result = await suggestName({
       category: category as StudioCategory,
@@ -187,7 +187,7 @@ async function colour(req: AuthedRequest, res: Response, next: NextFunction): Pr
     const photos = uploadedPhotos(req);
     const category = field(req.body, 'category');
     if (!category || !(STUDIO_CATEGORIES as readonly string[]).includes(category)) {
-      throw new StudioError(400, 'bad_request', 'category must be one of: suit, abaya, lehenga.');
+      throw new StudioError(400, 'bad_request', `category must be one of: ${STUDIO_CATEGORIES.join(', ')}.`);
     }
     let jpegs: Buffer[];
     try {

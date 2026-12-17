@@ -21,6 +21,10 @@ export default function Storefront() {
   const { pathname } = useLocation();
   const current = categoryBySlug(pathname.replace(/^\//, ''));
   const [products, setProducts] = useState<Product[]>([]);
+  // The three main categories always show; the others once they have a piece (or are open).
+  const shownCategories = CATEGORIES.filter(
+    (c) => c.main || c.key === current?.key || products.some((p) => p.category === c.key),
+  );
   const [search, setSearch] = useState('');
   const [sort, setSort] = useState<Sort>('new');
   const [selected, setSelected] = useState<Product | null>(null);
@@ -177,12 +181,12 @@ export default function Storefront() {
               <p className="section-eyebrow">Shop by occasion</p>
               <h2 className="section-title">What are you dressing for?</h2>
               <div className="occasion-grid">
-                {CATEGORIES.map((c) => {
+                {shownCategories.map((c) => {
                   const cover = tileCover(c.key);
                   const count = products.filter((p) => p.category === c.key && !p.sold_out).length;
                   return (
                     <Link key={c.key} to={`/${c.slug}`} className="occasion-tile">
-                      <img src={cover ?? CATEGORY_ART[c.key]} alt="" loading="lazy" />
+                      <img src={cover ?? CATEGORY_ART[c.key] ?? HERO_ART} alt="" loading="lazy" />
                       <span className="occasion-text">
                         <small>{c.occasion}</small>
                         <b>{c.plural}</b>
@@ -208,7 +212,7 @@ export default function Storefront() {
                 <Link className={`chip${!current ? ' is-active' : ''}`} to="/#collection">
                   All
                 </Link>
-                {CATEGORIES.map((c) => (
+                {shownCategories.map((c) => (
                   <Link
                     key={c.key}
                     className={`chip${current?.key === c.key ? ' is-active' : ''}`}

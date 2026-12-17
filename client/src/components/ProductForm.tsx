@@ -1,3 +1,4 @@
+import { CATEGORIES } from '../lib/catalog';
 import { useEffect, useRef, useState, FormEvent, ChangeEvent } from 'react';
 import { Product, ProductInput, Category } from '../types';
 import { api } from '../lib/api';
@@ -11,6 +12,13 @@ const SIZE_SUGGESTIONS: Record<Category, string[]> = {
   suit: ['Unstitched', 'S', 'M', 'L', 'XL', 'XXL'],
   abaya: ['52', '54', '56', '58', '60', 'Free size'],
   lehenga: ['Semi-stitched', 'Unstitched', 'S', 'M', 'L', 'XL', 'Custom fit'],
+  gharara: ['Unstitched', 'S', 'M', 'L', 'XL', 'XXL'],
+  patiala: ['Unstitched', 'S', 'M', 'L', 'XL', 'XXL'],
+  palazzo: ['Unstitched', 'S', 'M', 'L', 'XL', 'XXL'],
+  churidar: ['Unstitched', 'S', 'M', 'L', 'XL', 'XXL'],
+  kameez: ['S', 'M', 'L', 'XL', 'XXL'],
+  frock: ['S', 'M', 'L', 'XL', 'XXL', 'Free size'],
+  top: ['XS', 'S', 'M', 'L', 'XL', 'XXL'],
 };
 
 interface Photo {
@@ -261,9 +269,9 @@ export default function ProductForm({
         <label>
           Type
           <select value={category} onChange={(e) => setCategory(e.target.value as Category)}>
-            <option value="suit">Pakistani Suit</option>
-            <option value="abaya">Abaya</option>
-            <option value="lehenga">Lehenga</option>
+            {CATEGORIES.map((c) => (
+              <option key={c.key} value={c.key}>{c.label}</option>
+            ))}
           </select>
         </label>
 

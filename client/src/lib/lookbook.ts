@@ -28,7 +28,7 @@ export const LOOKS: Look[] = [
 ];
 
 /** Photo for each "shop by occasion" tile when the shop has not photographed a piece yet. */
-export const CATEGORY_ART: Record<Category, string> = {
+export const CATEGORY_ART: Partial<Record<Category, string>> = {
   lehenga: '/lookbook/lehenga-bridal-maroon.webp',
   suit: '/lookbook/suit-emerald-velvet.webp',
   abaya: '/lookbook/abaya-black-nida.webp',

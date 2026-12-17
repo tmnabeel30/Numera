@@ -6,6 +6,13 @@ enum GarmentCategory: String, CaseIterable, Identifiable, Codable, Hashable {
     case lehenga
     case suit
     case abaya
+    case gharara
+    case patiala
+    case palazzo
+    case churidar
+    case kameez
+    case frock
+    case top
 
     var id: String { rawValue }
 
@@ -14,14 +21,24 @@ enum GarmentCategory: String, CaseIterable, Identifiable, Codable, Hashable {
         case .lehenga: return "Lehenga"
         case .suit: return "Pakistani suit"
         case .abaya: return "Abaya"
+        case .gharara: return "Gharara"
+        case .patiala: return "Patiala"
+        case .palazzo: return "Palazzo"
+        case .churidar: return "Churidar"
+        case .kameez: return "Kameez"
+        case .frock: return "Frock"
+        case .top: return "Top"
         }
     }
 
     var sizePresets: [String] {
         switch self {
-        case .suit: return ["Unstitched", "S", "M", "L", "XL", "XXL"]
+        case .suit, .gharara, .patiala, .palazzo, .churidar: return ["Unstitched", "S", "M", "L", "XL", "XXL"]
         case .abaya: return ["52", "54", "56", "58", "60", "Free size"]
         case .lehenga: return ["Semi-stitched", "Unstitched", "S", "M", "L", "XL", "Custom fit"]
+        case .kameez: return ["S", "M", "L", "XL", "XXL"]
+        case .frock: return ["S", "M", "L", "XL", "XXL", "Free size"]
+        case .top: return ["XS", "S", "M", "L", "XL", "XXL"]
         }
     }
 }
@@ -163,6 +180,13 @@ enum PieceDetails {
         case .suit: return ["Kameez", "Salwar", "Trousers", "Sharara", "Gharara", "Dupatta"]
         case .lehenga: return ["Lehenga skirt", "Choli / blouse", "Dupatta", "Can-can"]
         case .abaya: return ["Abaya", "Hijab / scarf", "Belt", "Inner slip"]
+        case .gharara: return ["Kameez", "Gharara", "Dupatta"]
+        case .patiala: return ["Kameez", "Patiala salwar", "Dupatta"]
+        case .palazzo: return ["Kameez", "Palazzo", "Dupatta"]
+        case .churidar: return ["Kameez / anarkali", "Churidar", "Dupatta"]
+        case .kameez: return ["Kameez", "Dupatta"]
+        case .frock: return ["Frock", "Bottoms", "Dupatta"]
+        case .top: return ["Top", "Shrug / jacket"]
         }
     }
 }

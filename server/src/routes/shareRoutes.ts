@@ -62,7 +62,7 @@ shareRoutes.get('/sitemap.xml', async (_req: Request, res: Response, next: NextF
     const entries = [
       `<url><loc>${env.clientUrl}/</loc><changefreq>daily</changefreq><priority>1.0</priority></url>`,
       // Category landing pages: the ones people search for ("abaya shop in Delhi" etc.).
-      ...['lehengas', 'pakistani-suits', 'abayas'].map(
+      ...['lehengas', 'pakistani-suits', 'abayas', 'ghararas', 'patiala-suits', 'palazzo-suits', 'churidar-suits', 'kameez', 'frocks', 'tops'].map(
         (slug) => `<url><loc>${env.clientUrl}/${slug}</loc><changefreq>daily</changefreq><priority>0.9</priority></url>`,
       ),
       ...products.map((p) => {

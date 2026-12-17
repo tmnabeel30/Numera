@@ -273,10 +273,7 @@ struct PublishView: View {
         NumeraCard(title: "About this piece (required)") {
             VStack(alignment: .leading, spacing: 6) {
                 Text("Category").font(.caption.weight(.medium)).foregroundStyle(Color.numeraEmerald.opacity(0.7))
-                Picker("Category", selection: $category) {
-                    ForEach(GarmentCategory.allCases) { Text($0.label).tag($0) }
-                }
-                .pickerStyle(.segmented)
+                ChoiceChips(options: GarmentCategory.allCases, selection: $category) { $0.label }
             }
 
             LabeledField(title: "Fabric") {

@@ -64,3 +64,22 @@ struct SizeChip: View {
         .buttonStyle(.plain)
     }
 }
+
+/// Single-choice chips with a strong selected state (filled emerald + check),
+/// used instead of the grey segmented control.
+struct ChoiceChips<Value: Hashable>: View {
+    let options: [Value]
+    @Binding var selection: Value
+    let label: (Value) -> String
+
+    var body: some View {
+        FlowLayout {
+            ForEach(options, id: \.self) { option in
+                SizeChip(label: label(option), isOn: option == selection) {
+                    selection = option
+                }
+                .accessibilityAddTraits(option == selection ? .isSelected : [])
+            }
+        }
+    }
+}

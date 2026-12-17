@@ -15,11 +15,14 @@ export interface CategoryInfo {
   description: string;
   heading: string;
   blurb: string;
+  /** Always shown on the home page; the others appear once they have pieces. */
+  main?: boolean;
 }
 
 export const CATEGORIES: CategoryInfo[] = [
   {
     key: 'lehenga',
+    main: true,
     label: 'Lehenga',
     plural: 'Lehengas',
     slug: 'lehengas',
@@ -32,6 +35,7 @@ export const CATEGORIES: CategoryInfo[] = [
   },
   {
     key: 'suit',
+    main: true,
     label: 'Pakistani Suit',
     plural: 'Pakistani Suits',
     slug: 'pakistani-suits',
@@ -44,6 +48,7 @@ export const CATEGORIES: CategoryInfo[] = [
   },
   {
     key: 'abaya',
+    main: true,
     label: 'Abaya',
     plural: 'Abayas',
     slug: 'abayas',
@@ -53,6 +58,90 @@ export const CATEGORIES: CategoryInfo[] = [
       'Abayas from Numera, Batla House, Jamia Nagar, Delhi: Dubai-style, kimono, open-front and everyday. Sizes 52–60. Pay on delivery, with free hand delivery across Delhi.',
     heading: 'Abayas',
     blurb: 'Everyday, Dubai-style, kimono and occasion abayas, in sizes 52 to 60.',
+  },
+  {
+    key: 'gharara',
+    label: 'Gharara Suit',
+    plural: 'Gharara Suits',
+    slug: 'ghararas',
+    occasion: 'Walima, Mehndi & Eid',
+    title: 'Gharara Suits in Delhi | Batla House, Jamia Nagar | Numera',
+    description:
+      'Gharara suits from Numera, Batla House, Jamia Nagar, Delhi. See the price online, ask for a live video call on WhatsApp, and pay on delivery. Free hand delivery anywhere in Delhi.',
+    heading: 'Gharara suits',
+    blurb: 'Flared ghararas with the kameez and dupatta, for mehndi, walima and Eid.',
+  },
+  {
+    key: 'patiala',
+    label: 'Patiala Suit',
+    plural: 'Patiala Suits',
+    slug: 'patiala-suits',
+    occasion: 'Festive & Everyday',
+    title: 'Patiala Suits in Delhi | Batla House, Jamia Nagar | Numera',
+    description:
+      'Patiala suits from Numera, Batla House, Jamia Nagar, Delhi. See the price online, ask for a live video call on WhatsApp, and pay on delivery. Free hand delivery anywhere in Delhi.',
+    heading: 'Patiala suits',
+    blurb: 'Pleated Patiala salwar suits, festive and everyday.',
+  },
+  {
+    key: 'palazzo',
+    label: 'Palazzo Suit',
+    plural: 'Palazzo Suits',
+    slug: 'palazzo-suits',
+    occasion: 'Party & Everyday',
+    title: 'Palazzo Suits in Delhi | Batla House, Jamia Nagar | Numera',
+    description:
+      'Palazzo suits from Numera, Batla House, Jamia Nagar, Delhi. See the price online, ask for a live video call on WhatsApp, and pay on delivery. Free hand delivery anywhere in Delhi.',
+    heading: 'Palazzo suits',
+    blurb: 'Kameez with wide palazzo trousers, easy and elegant.',
+  },
+  {
+    key: 'churidar',
+    label: 'Churidar Suit',
+    plural: 'Churidar Suits',
+    slug: 'churidar-suits',
+    occasion: 'Party & Festive',
+    title: 'Churidar Suits in Delhi | Batla House, Jamia Nagar | Numera',
+    description:
+      'Churidar and anarkali suits from Numera, Batla House, Jamia Nagar, Delhi. See the price online, ask for a live video call on WhatsApp, and pay on delivery. Free hand delivery anywhere in Delhi.',
+    heading: 'Churidar suits',
+    blurb: 'Churidar and anarkali sets for parties and festivals.',
+  },
+  {
+    key: 'kameez',
+    label: 'Kameez',
+    plural: 'Kameez',
+    slug: 'kameez',
+    occasion: 'Everyday & Office',
+    title: 'Kameez in Delhi | Batla House, Jamia Nagar | Numera',
+    description:
+      'Kameez and long kurtas from Numera, Batla House, Jamia Nagar, Delhi. See the price online, ask for a live video call on WhatsApp, and pay on delivery. Free hand delivery anywhere in Delhi.',
+    heading: 'Kameez',
+    blurb: 'Long kameez and kurtas to pair with your own bottoms.',
+  },
+  {
+    key: 'frock',
+    label: 'Frock',
+    plural: 'Frocks',
+    slug: 'frocks',
+    occasion: 'Party & Eid',
+    title: 'Frocks in Delhi | Batla House, Jamia Nagar | Numera',
+    description:
+      'Pakistani frocks and long dresses from Numera, Batla House, Jamia Nagar, Delhi. See the price online, ask for a live video call on WhatsApp, and pay on delivery. Free hand delivery anywhere in Delhi.',
+    heading: 'Frocks',
+    blurb: 'Flared frocks and long dresses for parties and Eid.',
+  },
+  {
+    key: 'top',
+    label: 'Top',
+    plural: 'Tops',
+    slug: 'tops',
+    occasion: 'Everyday & College',
+    title: 'Tops in Delhi | Batla House, Jamia Nagar | Numera',
+    description:
+      'Ethnic tops and short kurtis from Numera, Batla House, Jamia Nagar, Delhi. See the price online, ask for a live video call on WhatsApp, and pay on delivery. Free hand delivery anywhere in Delhi.',
+    heading: 'Tops',
+    blurb: 'Short kurtis and ethnic tops for everyday and college.',
   },
 ];
 

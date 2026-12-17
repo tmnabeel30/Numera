@@ -1,3 +1,4 @@
+import { CATEGORIES, categoryInfo, categoryLabel } from '../lib/catalog';
 import { useMemo, useRef, useState } from 'react';
 import { Product, Category } from '../types';
 import { api } from '../lib/api';
@@ -116,13 +117,13 @@ export default function ItemList({
             aria-label="Search items"
           />
           <div className="filters">
-            {(['all', 'lehenga', 'suit', 'abaya'] as Filter[]).map((f) => (
+            {(['all', ...CATEGORIES.filter((c) => c.main || products.some((p) => p.category === c.key)).map((c) => c.key)] as Filter[]).map((f) => (
               <button
                 key={f}
                 className={`chip${filter === f ? ' is-active' : ''}`}
                 onClick={() => setFilter(f)}
               >
-                {f === 'all' ? 'All' : f === 'suit' ? 'Suits' : f === 'lehenga' ? 'Lehengas' : 'Abayas'}
+                {f === 'all' ? 'All' : categoryInfo(f)?.plural ?? f}
               </button>
             ))}
           </div>
@@ -168,7 +169,7 @@ export default function ItemList({
                       ₹{Number(p.original_price).toLocaleString('en-IN')}
                     </s>
                   )}{' '}
-                  · {p.category === 'abaya' ? 'Abaya' : p.category === 'lehenga' ? 'Lehenga' : 'Pakistani Suit'}
+                  · {categoryLabel(p.category)}
                   {photos.length > 1 ? ` · ${photos.length} photos` : ''}
                   {p.sold_out ? ' · SOLD OUT' : ''}
                 </div>

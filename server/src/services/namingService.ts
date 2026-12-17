@@ -50,10 +50,17 @@ const CATEGORY_LABEL: Record<StudioCategory, string> = {
   lehenga: 'lehenga',
   suit: 'Pakistani suit',
   abaya: 'abaya',
+  gharara: 'gharara suit',
+  patiala: 'Patiala suit',
+  palazzo: 'palazzo suit',
+  churidar: 'churidar suit',
+  kameez: 'kameez',
+  frock: 'frock',
+  top: 'top',
 };
 
 const SYSTEM = [
-  'You name pieces for Numera, an upscale women\'s ethnic-wear boutique in Delhi (Pakistani suits, lehengas, abayas).',
+  'You name pieces for Numera, an upscale women\'s ethnic-wear boutique in Delhi (Pakistani suits, gharara, Patiala, palazzo and churidar suits, kameez, frocks, tops, lehengas and abayas).',
   'Write ONE product name that sounds expensive, elegant and evocative, like a couture label\'s catalogue: e.g. "Zehra Emerald Velvet Lehenga", "Noor-e-Saba Ivory Chikankari Suit", "Midnight Mehrunisa Nida Abaya".',
   'Rules: 3 to 6 words, under 48 characters. Usually an Urdu/Persian-inspired evocative word or name, then the colour, then the fabric or signature work, then the garment type.',
   'Stay true to the facts given and what the photo shows: never invent a colour, fabric or work that is not there.',
@@ -147,7 +154,7 @@ export async function suggestName(input: NamingInput): Promise<string> {
 // ---------------------------------------------------------------------------
 
 const COLOUR_SYSTEM = [
-  'You are the colour specialist for Numera, an upscale women\'s ethnic-wear boutique in Delhi (Pakistani suits, lehengas, abayas).',
+  'You are the colour specialist for Numera, an upscale women\'s ethnic-wear boutique in Delhi (Pakistani suits, gharara, Patiala, palazzo and churidar suits, kameez, frocks, tops, lehengas and abayas).',
   'Look at the photo and identify the TRUE colour of the garment itself, as a customer would see it in person.',
   'Accuracy comes first: ignore the background, the hanger, mannequin or model\'s skin and hair, and correct for warm/yellow indoor light, shadows and phone white balance.',
   'Name the main colour first. Add one accent colour only if it is clearly prominent (large embroidery, border or a second fabric), joined with "&" or "with".',
