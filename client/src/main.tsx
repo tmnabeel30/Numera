@@ -1,5 +1,6 @@
 import React, { useEffect } from 'react';
 import ReactDOM from 'react-dom/client';
+import { Analytics } from '@vercel/analytics/react';
 import { BrowserRouter, Routes, Route, useLocation } from 'react-router-dom';
 import Storefront from './pages/Storefront';
 import ProductPage from './pages/Product';
@@ -45,6 +46,10 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
               <Route path="/admin" element={<Admin />} />
             </Routes>
             <PageViews />
+            {/* Vercel Web Analytics: visitors and page views (owner's admin pages are not counted). */}
+            <Analytics
+              beforeSend={(event) => (new URL(event.url).pathname.startsWith('/admin') ? null : event)}
+            />
             <CartDrawer />
             <AuthModal />
           </CartProvider>
