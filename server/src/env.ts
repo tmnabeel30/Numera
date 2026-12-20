@@ -27,9 +27,10 @@ export const env = {
   cloudflareAiToken: (process.env.CLOUDFLARE_AI_TOKEN ?? '').trim(),
   /** Claude API key for AI product names in Numera Studio. Empty disables naming gracefully. */
   anthropicApiKey: (process.env.ANTHROPIC_API_KEY ?? '').trim(),
-  /** Razorpay (online payments). Both empty = checkout offers cash on delivery only. */
-  razorpayKeyId: (process.env.RAZORPAY_KEY_ID ?? '').trim(),
-  razorpayKeySecret: (process.env.RAZORPAY_KEY_SECRET ?? '').trim(),
+  /** Razorpay (online payments). Both empty = checkout offers cash on delivery only.
+   *  Also read under the names shown in Razorpay's key popup (LIVE_API_KEY / LIVE_KEY_SECRET). */
+  razorpayKeyId: (process.env.RAZORPAY_KEY_ID || process.env.LIVE_API_KEY || '').trim(),
+  razorpayKeySecret: (process.env.RAZORPAY_KEY_SECRET || process.env.LIVE_KEY_SECRET || '').trim(),
   /** Optional: secret of the Razorpay webhook (Dashboard → Webhooks). Empty disables the webhook route. */
   razorpayWebhookSecret: (process.env.RAZORPAY_WEBHOOK_SECRET ?? '').trim(),
   /** Flat shipping charge for orders delivered outside India, in rupees. */
