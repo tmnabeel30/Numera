@@ -45,7 +45,11 @@ export interface CartItem {
   size?: string;
 }
 
-export type OrderStatus = 'pending' | 'confirmed' | 'delivered' | 'cancelled';
+export type OrderStatus = 'awaiting_payment' | 'pending' | 'confirmed' | 'delivered' | 'cancelled';
+export type PaymentMethod = 'cod' | 'online';
+export type PaymentStatus = 'unpaid' | 'pending' | 'paid' | 'failed' | 'refunded';
+export type ReturnStatus = 'requested' | 'approved' | 'rejected' | 'refunded';
+export type ReturnReason = 'damaged' | 'not_as_shown' | 'wrong_item';
 
 /** Snapshot of one ordered product — name/price frozen at order time. */
 export interface OrderItem {
@@ -68,6 +72,48 @@ export interface Order {
   items: OrderItem[];
   total: number;
   status: OrderStatus;
+  payment_method: PaymentMethod;
+  payment_status: PaymentStatus;
+  razorpay_order_id?: string | null;
+  razorpay_payment_id?: string | null;
+  paid_at?: string | null;
+  country: string;
+  shipping: number;
+  delivered_at: string | null;
+  return_status: ReturnStatus | null;
+  return_reason: ReturnReason | null;
+  return_note?: string | null;
+  return_requested_at?: string | null;
+  refund_id?: string | null;
+  refunded_at: string | null;
+  /** Set by the API on customer-facing reads. */
+  return_eligible?: boolean;
+}
+
+/** What anyone with the order link sees (no phone or address). */
+export type PublicOrder = Pick<
+  Order,
+  | 'id' | 'created_at' | 'customer_name' | 'items' | 'total' | 'shipping' | 'country' | 'status'
+  | 'payment_method' | 'payment_status' | 'delivered_at' | 'return_status' | 'return_reason'
+  | 'refunded_at' | 'return_eligible'
+>;
+
+/** Razorpay Checkout options from the API. */
+export interface CheckoutPayload {
+  key: string;
+  order_id: string;
+  amount: number;
+  currency: string;
+  name: string;
+  description: string;
+  prefill: { name: string; contact: string };
+  notes: Record<string, string>;
+}
+
+export interface PaymentConfig {
+  online: boolean;
+  key_id: string | null;
+  intl_shipping: number;
 }
 
 /** Saved delivery details — refreshed from each order the customer places. */
@@ -84,5 +130,7 @@ export interface OrderInput {
   phone: string;
   address: string;
   note?: string;
+  country?: string;
+  payment_method?: PaymentMethod;
   items: { product_id: string; qty: number; size?: string }[];
 }

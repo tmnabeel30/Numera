@@ -4,11 +4,14 @@ import { Order, OrderStatus, Profile } from '../types';
 import { api } from '../lib/api';
 import { useAuth } from '../lib/auth';
 import { orderCode } from '../lib/whatsapp';
+import { paymentLine, RETURN_STATUS_LABELS } from '../lib/orderInfo';
+import PolicyLinks from '../components/PolicyLinks';
 
 const inr = (n: number) => `₹${Number(n).toLocaleString('en-IN')}`;
 
 /** Customer-facing status copy — friendlier than the portal's labels. */
 const STATUS_INFO: Record<OrderStatus, { label: string; note: string }> = {
+  awaiting_payment: { label: 'Payment pending', note: 'The payment did not go through - open the order to pay or switch to cash on delivery.' },
   pending: { label: 'Placed', note: "We'll call or WhatsApp you shortly to confirm." },
   confirmed: { label: 'Confirmed', note: 'Being prepared — delivery is on its way soon.' },
   delivered: { label: 'Delivered', note: 'Enjoy! Shukriya for shopping with Numera.' },
@@ -139,6 +142,12 @@ export default function Account() {
                       <div className="order-top">
                         <b>#{orderCode(o)}</b>
                         <span className={`status-badge status-${o.status}`}>{info.label}</span>
+                        <span className={`pay-badge pay-${o.payment_status}`}>{paymentLine(o)}</span>
+                        {o.return_status && (
+                          <span className={`status-badge return-${o.return_status}`}>
+                            {RETURN_STATUS_LABELS[o.return_status]}
+                          </span>
+                        )}
                         <span className="order-when">{when(o.created_at)}</span>
                       </div>
                       <p className="account-status-note">{info.note}</p>
@@ -153,15 +162,25 @@ export default function Account() {
                           </div>
                         ))}
                         <div className="order-item-row order-total">
-                          <span>Total{o.status === 'delivered' ? '' : ' (pay on delivery)'}</span>
+                          <span>Total</span>
                           <span>{inr(o.total)}</span>
                         </div>
+                      </div>
+                      <div className="item-actions">
+                        <Link className="chip-btn" to={`/order/${o.id}`}>
+                          {o.status === 'awaiting_payment'
+                            ? 'Pay now'
+                            : o.return_eligible
+                              ? 'View · Request a return'
+                              : 'View order'}
+                        </Link>
                       </div>
                     </div>
                   );
                 })}
               </div>
             </section>
+            <PolicyLinks />
           </>
         )}
       </main>

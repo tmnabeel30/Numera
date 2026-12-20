@@ -11,6 +11,7 @@ import { studioRoutes } from './routes/studioRoutes';
 import { errorHandler } from './middleware/errorHandler';
 import { seedProducts } from './seed';
 import { requireOwner } from './middleware/requireOwner';
+import { webhook } from './controllers/orderController';
 
 const app = express();
 
@@ -30,6 +31,8 @@ app.use(
       cb(null, !origin || allowedOrigins.includes(origin) || /^http:\/\/localhost:\d+$/.test(origin)),
   }),
 );
+// Razorpay webhook needs the raw bytes to check its signature, so it sits before express.json().
+app.post('/api/payments/razorpay/webhook', express.raw({ type: '*/*', limit: '1mb' }), webhook);
 app.use(express.json());
 
 app.get('/api/health', (_req, res) => {

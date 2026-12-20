@@ -14,7 +14,7 @@ export const config = {
   /** Top-ribbon campaign line. Change it per season (Shaadi, Ramadan, Eid…). */
   promo:
     import.meta.env.VITE_PROMO_TEXT ??
-    'Shaadi & Eid 2027 collection is in · Free delivery across Delhi · Pay on delivery',
+    'Shaadi & Eid 2027 collection is in · Free delivery across Delhi · Pay online or on delivery · We ship worldwide',
   instagramUrl: import.meta.env.VITE_INSTAGRAM_URL ?? '',
   /** WhatsApp Channel invite link (wa.me channel / whatsapp.com/channel/...). */
   whatsappChannelUrl: import.meta.env.VITE_WHATSAPP_CHANNEL_URL ?? '',

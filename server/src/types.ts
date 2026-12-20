@@ -37,7 +37,18 @@ export interface ProductInput {
   sold_out?: boolean;
 }
 
-export type OrderStatus = 'pending' | 'confirmed' | 'delivered' | 'cancelled';
+/**
+ * awaiting_payment: an online order whose payment has not gone through yet.
+ * It turns into 'pending' (a normal new order) the moment the payment lands.
+ */
+export type OrderStatus = 'awaiting_payment' | 'pending' | 'confirmed' | 'delivered' | 'cancelled';
+export type PaymentMethod = 'cod' | 'online';
+export type PaymentStatus = 'unpaid' | 'pending' | 'paid' | 'failed' | 'refunded';
+export type ReturnStatus = 'requested' | 'approved' | 'rejected' | 'refunded';
+export type ReturnReason = 'damaged' | 'not_as_shown' | 'wrong_item';
+export const RETURN_REASONS: ReturnReason[] = ['damaged', 'not_as_shown', 'wrong_item'];
+/** Returns are accepted for this many days after delivery. */
+export const RETURN_WINDOW_DAYS = 7;
 
 /** Snapshot of one ordered product — name/price frozen at order time. */
 export interface OrderItem {
@@ -59,8 +70,24 @@ export interface Order {
   address: string;
   note: string;
   items: OrderItem[];
+  /** Grand total = items + shipping, in rupees. */
   total: number;
   status: OrderStatus;
+  payment_method: PaymentMethod;
+  payment_status: PaymentStatus;
+  razorpay_order_id: string | null;
+  razorpay_payment_id: string | null;
+  paid_at: string | null;
+  /** ISO country code of the delivery address, 'IN' for India. */
+  country: string;
+  shipping: number;
+  delivered_at: string | null;
+  return_status: ReturnStatus | null;
+  return_reason: ReturnReason | null;
+  return_note: string | null;
+  return_requested_at: string | null;
+  refund_id: string | null;
+  refunded_at: string | null;
 }
 
 /** Saved delivery details — refreshed from each order the customer places. */
@@ -78,5 +105,7 @@ export interface OrderInput {
   phone: string;
   address: string;
   note?: string;
+  country: string;
+  payment_method: PaymentMethod;
   items: { product_id: string; qty: number; size?: string }[];
 }

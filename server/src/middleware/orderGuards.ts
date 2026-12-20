@@ -41,7 +41,8 @@ export function duplicateOrderGuard(req: Request, res: Response, next: NextFunct
     if (now - seenAt > DUPLICATE_WINDOW_MS) recentOrders.delete(key);
   }
 
-  const key = fingerprint(req.body ?? {});
+  // Online orders retry payment on the same order instead of re-submitting.
+  const key = req.body?.payment_method === 'online' ? null : fingerprint(req.body ?? {});
   if (!key) {
     next();
     return;

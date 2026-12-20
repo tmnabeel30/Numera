@@ -190,7 +190,7 @@ export default function ProductModal({
                   {out ? 'Ask about similar pieces' : 'Ask a question on WhatsApp'}
                 </a>
               </div>
-              <p className="modal-delivery">{config.deliveryNote} · Pay on delivery</p>
+              <p className="modal-delivery">{config.deliveryNote} · Pay online or on delivery · 7-day returns</p>
             </div>
           </div>
         </div>

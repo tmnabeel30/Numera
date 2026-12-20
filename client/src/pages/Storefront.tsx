@@ -13,6 +13,7 @@ import ProductCard from '../components/ProductCard';
 import ProductModal from '../components/ProductModal';
 import BagButton from '../components/BagButton';
 import AccountButton from '../components/AccountButton';
+import PolicyLinks from '../components/PolicyLinks';
 import WaIcon from '../components/WaIcon';
 
 type Sort = 'new' | 'price-asc' | 'price-desc';
@@ -156,8 +157,8 @@ export default function Storefront() {
       <div className="trust-strip">
         <div className="wrap trust-grid">
           <div className="trust-item">
-            <b>Pay on delivery</b>
-            <span>Nothing to pay online</span>
+            <b>Pay your way</b>
+            <span>UPI, cards online, or cash on delivery</span>
           </div>
           <div className="trust-item">
             <b>Free delivery in Delhi</b>
@@ -457,8 +458,9 @@ export default function Storefront() {
               </a>
             )}
           </p>
+          <PolicyLinks className="footer-links" />
           <p>
-            © {new Date().getFullYear()} Numera · All prices in Indian Rupees ·{' '}
+            © {new Date().getFullYear()} Numera · All prices in Indian Rupees · We ship worldwide ·{' '}
             <Link to="/admin">Shop portal</Link>
           </p>
         </div>

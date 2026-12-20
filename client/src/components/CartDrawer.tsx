@@ -95,7 +95,7 @@ export default function CartDrawer() {
                 <span>Subtotal</span>
                 <b>{inr(subtotal)}</b>
               </div>
-              <p className="drawer-note">Pay on delivery · Hand delivery across Delhi</p>
+              <p className="drawer-note">Pay online or on delivery · Free delivery in Delhi · We ship worldwide</p>
               <button
                 className="btn btn-gold drawer-checkout"
                 onClick={() => {

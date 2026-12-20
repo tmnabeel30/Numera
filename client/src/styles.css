@@ -2119,3 +2119,54 @@ a.chip { text-decoration: none; display: inline-flex; align-items: center; }
   .look-text small { display: none; }
 }
 .lookbook-note { margin-top: 16px; font-size: 0.78rem; color: rgba(33, 29, 23, 0.55); }
+
+/* ---------- Payments, returns, policies ---------- */
+.pay-options { border: 0; padding: 0; margin: 6px 0 14px; display: grid; gap: 10px; }
+.pay-options legend { font-weight: 700; margin-bottom: 8px; color: var(--ink); }
+.pay-option {
+  display: flex; gap: 12px; align-items: flex-start; cursor: pointer;
+  border: 1.5px solid var(--line); border-radius: 12px; padding: 12px 14px;
+  background: var(--white); color: var(--ink);
+}
+.pay-option input { margin-top: 4px; accent-color: var(--emerald); width: auto; }
+.pay-option span { display: grid; gap: 2px; }
+.pay-option small { color: var(--muted); font-weight: 400; }
+.pay-option.selected { border-color: var(--emerald); background: #eef4f1; box-shadow: 0 0 0 1px var(--emerald) inset; }
+
+.pay-badge {
+  display: inline-block; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.02em;
+  padding: 3px 9px; border-radius: 999px; border: 1px solid var(--line); color: var(--ink); background: var(--ivory-deep);
+}
+.pay-badge.pay-paid { background: #e3f3ea; color: var(--green); border-color: #b9e0c9; }
+.pay-badge.pay-pending, .pay-badge.pay-failed { background: #fbefe3; color: #9a5a17; border-color: #efcfa8; }
+.pay-badge.pay-refunded { background: #ece9f6; color: #4b3f86; border-color: #d3cdee; }
+.pay-badge.pay-abroad { background: #e8eef8; color: #2d4a7a; border-color: #c8d5ec; }
+.status-badge.status-awaiting_payment { background: #fbefe3; color: #9a5a17; }
+.status-badge.return-requested, .status-badge.return-approved { background: #fbefe3; color: #9a5a17; }
+.status-badge.return-rejected { background: #f6e5e5; color: var(--red); }
+.status-badge.return-refunded { background: #ece9f6; color: #4b3f86; }
+
+.return-box { margin-top: 10px; padding: 10px 12px; border-radius: 10px; background: #fbf4ea; border: 1px solid #efdcc0; font-size: 0.9rem; }
+.return-box.return-rejected { background: #f8eeee; border-color: #ebcaca; }
+.return-box.return-refunded { background: #f1eef9; border-color: #d9d2f0; }
+
+.done-mark.done-mark-warn { background: #fbefe3; color: #9a5a17; }
+.form-ok { color: var(--green); font-weight: 600; background: #e9f6ef; padding: 10px 12px; border-radius: 10px; }
+.order-actions { display: grid; gap: 10px; margin-top: 16px; }
+.return-form { display: grid; gap: 12px; margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--line); }
+.return-form h2 { margin: 0; }
+.summary-row.summary-ship { justify-content: space-between; color: var(--muted); font-size: 0.92rem; }
+
+.policy-links { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 0.82rem; margin-top: 14px; }
+.policy-links a { color: var(--muted); }
+.policy-wrap { max-width: 820px; }
+.policy h2 { margin-top: 30px; padding-top: 8px; scroll-margin-top: 20px; color: var(--emerald); }
+.policy h3 { margin: 16px 0 6px; font-size: 1rem; }
+.policy ul, .policy ol { padding-left: 20px; display: grid; gap: 6px; line-height: 1.55; }
+.policy p { line-height: 1.6; }
+.policy-nav { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 6px; }
+.policy-nav a {
+  text-decoration: none; font-size: 0.85rem; padding: 6px 12px; border-radius: 999px;
+  border: 1px solid var(--line); color: var(--emerald); background: var(--white);
+}
+.policy-nav a:hover { border-color: var(--gold); color: var(--gold); }

@@ -30,6 +30,17 @@ function itemSummary(order: Order): string {
 
 /** Alerts every subscribed owner device about a fresh storefront order. */
 export async function notifyNewOrder(order: Order): Promise<void> {
+  const code = order.id.slice(0, 8).toUpperCase();
+  const paid = order.payment_status === 'paid' ? ' (paid online)' : '';
+  await notifyOwner({
+    title: `New order #${code} - ₹${Number(order.total).toLocaleString('en-IN')}${paid}`,
+    body: `${order.customer_name}: ${itemSummary(order)}`,
+    url: '/admin',
+  });
+}
+
+/** Any owner alert (new orders, return requests). */
+export async function notifyOwner(message: { title: string; body: string; url: string }): Promise<void> {
   if (!isPushEnabled) return;
 
   const { data, error } = await supabase.from('push_subscriptions').select('*');
@@ -37,12 +48,7 @@ export async function notifyNewOrder(order: Order): Promise<void> {
   const rows = data ?? [];
   if (rows.length === 0) return;
 
-  const code = order.id.slice(0, 8).toUpperCase();
-  const payload = JSON.stringify({
-    title: `New order #${code} - ₹${Number(order.total).toLocaleString('en-IN')}`,
-    body: `${order.customer_name}: ${itemSummary(order)}`,
-    url: '/admin',
-  });
+  const payload = JSON.stringify(message);
 
   await Promise.all(
     rows.map(async (row) => {

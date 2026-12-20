@@ -8,6 +8,8 @@ import Checkout from './pages/Checkout';
 import Account from './pages/Account';
 import ResetPassword from './pages/ResetPassword';
 import Admin from './pages/Admin';
+import OrderPage from './pages/OrderPage';
+import Policies from './pages/Policies';
 import { AuthProvider } from './lib/auth';
 import { CartProvider } from './lib/cart';
 import { ToastProvider } from './components/Toast';
@@ -41,6 +43,8 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
               <Route path="*" element={<Storefront />} />
               <Route path="/p/:id" element={<ProductPage />} />
               <Route path="/checkout" element={<Checkout />} />
+              <Route path="/order/:id" element={<OrderPage />} />
+              <Route path="/policies" element={<Policies />} />
               <Route path="/account" element={<Account />} />
               <Route path="/reset-password" element={<ResetPassword />} />
               <Route path="/admin" element={<Admin />} />

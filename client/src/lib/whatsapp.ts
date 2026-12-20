@@ -59,7 +59,9 @@ export function statusMsg(order: Order, status: 'confirmed' | 'delivered'): stri
     return (
       `Assalamu alaikum ${order.customer_name}! ` +
       `Your Numera order #${code} (₹${Number(order.total).toLocaleString('en-IN')}) is confirmed. ` +
-      'We will hand deliver it to you soon — pay on delivery. Shukriya!'
+      (order.payment_status === 'paid'
+        ? 'It is paid - we will deliver it to you soon. Shukriya!'
+        : 'We will hand deliver it to you soon — pay on delivery. Shukriya!')
     );
   }
   return (
@@ -78,7 +80,7 @@ export function orderMsg(order: Order): string {
     'Assalamu alaikum! I just placed an order on the Numera website.\n\n' +
     `🧾 Order #${orderCode(order)}\n` +
     `${lines.join('\n')}\n` +
-    `💰 Total: ₹${Number(order.total).toLocaleString('en-IN')} (pay on delivery)\n\n` +
+    `💰 Total: ₹${Number(order.total).toLocaleString('en-IN')} ${order.payment_status === 'paid' ? '(paid online)' : '(pay on delivery)'}\n\n` +
     `📍 ${order.address}\n` +
     `— ${order.customer_name}`
   );

@@ -61,6 +61,7 @@ shareRoutes.get('/sitemap.xml', async (_req: Request, res: Response, next: NextF
     const products = await listProducts();
     const entries = [
       `<url><loc>${env.clientUrl}/</loc><changefreq>daily</changefreq><priority>1.0</priority></url>`,
+      `<url><loc>${env.clientUrl}/policies</loc><changefreq>monthly</changefreq><priority>0.3</priority></url>`,
       // Category landing pages: the ones people search for ("abaya shop in Delhi" etc.).
       ...['lehengas', 'pakistani-suits', 'abayas', 'ghararas', 'patiala-suits', 'palazzo-suits', 'churidar-suits', 'kameez', 'frocks', 'tops'].map(
         (slug) => `<url><loc>${env.clientUrl}/${slug}</loc><changefreq>daily</changefreq><priority>0.9</priority></url>`,

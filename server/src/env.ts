@@ -27,5 +27,12 @@ export const env = {
   cloudflareAiToken: (process.env.CLOUDFLARE_AI_TOKEN ?? '').trim(),
   /** Claude API key for AI product names in Numera Studio. Empty disables naming gracefully. */
   anthropicApiKey: (process.env.ANTHROPIC_API_KEY ?? '').trim(),
+  /** Razorpay (online payments). Both empty = checkout offers cash on delivery only. */
+  razorpayKeyId: (process.env.RAZORPAY_KEY_ID ?? '').trim(),
+  razorpayKeySecret: (process.env.RAZORPAY_KEY_SECRET ?? '').trim(),
+  /** Optional: secret of the Razorpay webhook (Dashboard → Webhooks). Empty disables the webhook route. */
+  razorpayWebhookSecret: (process.env.RAZORPAY_WEBHOOK_SECRET ?? '').trim(),
+  /** Flat shipping charge for orders delivered outside India, in rupees. */
+  intlShippingFee: Math.max(0, Number(process.env.INTL_SHIPPING_FEE ?? 2500) || 0),
   cloudflareImageModel: (process.env.CLOUDFLARE_IMAGE_MODEL ?? '@cf/black-forest-labs/flux-2-klein-4b').trim(),
 };

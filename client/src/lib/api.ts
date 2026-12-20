@@ -1,6 +1,17 @@
 import { config } from '../config';
 import { supabase } from './supabase';
-import { Order, OrderInput, OrderStatus, Product, ProductInput, Profile } from '../types';
+import {
+  CheckoutPayload,
+  Order,
+  OrderInput,
+  OrderStatus,
+  PaymentConfig,
+  Product,
+  ProductInput,
+  Profile,
+  PublicOrder,
+  ReturnReason,
+} from '../types';
 
 /** Attach the owner's Supabase access token so the API can authorize writes. */
 async function authHeader(): Promise<Record<string, string>> {
@@ -65,7 +76,9 @@ export const api = {
     );
   },
 
-  async placeOrder(input: OrderInput): Promise<Order> {
+  async placeOrder(
+    input: OrderInput,
+  ): Promise<{ order: Order; checkout?: CheckoutPayload | null; payment_error?: string }> {
     return handle(
       // The auth header is optional — guests order too; logged-in customers
       // get the order linked to their account.
@@ -73,6 +86,70 @@ export const api = {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', ...(await authHeader()) },
         body: JSON.stringify(input),
+      }),
+    ) as Promise<{ order: Order; checkout?: CheckoutPayload | null; payment_error?: string }>;
+  },
+
+  async paymentConfig(): Promise<PaymentConfig> {
+    return handle(await fetch(`${config.apiUrl}/orders/payment-config`)) as Promise<PaymentConfig>;
+  },
+
+  async orderStatus(id: string): Promise<PublicOrder> {
+    return handle(await fetch(`${config.apiUrl}/orders/${id}/status`)) as Promise<PublicOrder>;
+  },
+
+  /** Start or retry the online payment; checkout is null when it is already paid. */
+  async payOrder(id: string): Promise<{ order: PublicOrder; checkout: CheckoutPayload | null }> {
+    return handle(
+      await fetch(`${config.apiUrl}/orders/${id}/pay`, { method: 'POST' }),
+    ) as Promise<{ order: PublicOrder; checkout: CheckoutPayload | null }>;
+  },
+
+  async verifyPayment(id: string, result: Record<string, string>): Promise<PublicOrder> {
+    return handle(
+      await fetch(`${config.apiUrl}/orders/${id}/verify`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(result),
+      }),
+    ) as Promise<PublicOrder>;
+  },
+
+  async switchToCod(id: string): Promise<PublicOrder> {
+    return handle(
+      await fetch(`${config.apiUrl}/orders/${id}/cod`, { method: 'POST' }),
+    ) as Promise<PublicOrder>;
+  },
+
+  async requestReturn(
+    id: string,
+    body: { reason: ReturnReason; note: string; phone?: string },
+  ): Promise<PublicOrder> {
+    return handle(
+      await fetch(`${config.apiUrl}/orders/${id}/return`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', ...(await authHeader()) },
+        body: JSON.stringify(body),
+      }),
+    ) as Promise<PublicOrder>;
+  },
+
+  async decideReturn(id: string, decision: 'approve' | 'reject'): Promise<Order> {
+    return handle(
+      await fetch(`${config.apiUrl}/orders/${id}/return/decision`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', ...(await authHeader()) },
+        body: JSON.stringify({ decision }),
+      }),
+    ) as Promise<Order>;
+  },
+
+  async refundOrder(id: string, amount?: number): Promise<Order> {
+    return handle(
+      await fetch(`${config.apiUrl}/orders/${id}/refund`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', ...(await authHeader()) },
+        body: JSON.stringify(amount ? { amount } : {}),
       }),
     ) as Promise<Order>;
   },
