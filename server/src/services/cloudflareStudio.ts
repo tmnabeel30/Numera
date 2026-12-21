@@ -13,6 +13,7 @@ import { StudioError, type StudioJob } from './studioService';
 
 const RUN_TIMEOUT_MS = 120_000;
 const MAX_REFERENCE_SIDE = 512; // FLUX.2 reference images: at most 512x512
+export const MAX_REFERENCES = 4; // FLUX.2 takes up to 4 reference images
 const OUTPUT_WIDTH = 768; // 3:4 portrait, matches the catalogue cards
 const OUTPUT_HEIGHT = 1024;
 const JOBS_MAX = 500;
@@ -47,11 +48,81 @@ async function prepareReference(image: Buffer): Promise<Buffer> {
     return await sharp(image)
       .rotate()
       .resize(MAX_REFERENCE_SIDE, MAX_REFERENCE_SIDE, { fit: 'inside', withoutEnlargement: true })
+      // Light sharpening keeps fine prints and zari lines crisp after the big downscale.
+      .sharpen({ sigma: 0.6 })
       .jpeg({ quality: 92 })
       .toBuffer();
   } catch {
     throw new StudioError(400, 'bad_request', 'The photo could not be read. Please try another photo.');
   }
+}
+
+/**
+ * Zoomed detail areas of a wide garment photo, as fractions of the (rotated) photo:
+ * the bodice / neckline, the main body of the print, and the hem or border.
+ * At 512px a full-length photo leaves a print only ~150px wide, which is where the
+ * model starts inventing a different pattern; these crops show it 2–3x larger.
+ */
+const DETAIL_AREAS = [
+  { left: 0.2, top: 0.12, width: 0.6, height: 0.4 }, // neckline, yoke and bodice embroidery
+  { left: 0.15, top: 0.58, width: 0.7, height: 0.4 }, // hem, border and lower print
+  { left: 0.2, top: 0.35, width: 0.6, height: 0.35 }, // middle of the print
+];
+/** A crop is only worth a slot if it holds clearly more detail than the full 512px reference. */
+const MIN_DETAIL_GAIN = 1.5;
+
+/** One zoomed crop of `image`, or null when the photo is too small for it to add detail. */
+export async function detailCrop(image: Buffer, area: (typeof DETAIL_AREAS)[number]): Promise<Buffer | null> {
+  try {
+    const rotated = await sharp(image).rotate().toBuffer({ resolveWithObject: true });
+    const { width: w, height: h } = rotated.info;
+    const region = {
+      left: Math.round(w * area.left),
+      top: Math.round(h * area.top),
+      width: Math.round(w * area.width),
+      height: Math.round(h * area.height),
+    };
+    // How much larger the crop appears than the same area inside the full reference.
+    const fullScale = Math.min(1, MAX_REFERENCE_SIDE / Math.max(w, h));
+    const cropScale = Math.min(1, MAX_REFERENCE_SIDE / Math.max(region.width, region.height));
+    if (cropScale / fullScale < MIN_DETAIL_GAIN) return null;
+    return await sharp(rotated.data)
+      .extract(region)
+      .resize(MAX_REFERENCE_SIDE, MAX_REFERENCE_SIDE, { fit: 'inside', withoutEnlargement: true })
+      .sharpen({ sigma: 0.6 })
+      .jpeg({ quality: 92 })
+      .toBuffer();
+  } catch {
+    return null; // a crop is a bonus; the full photo still goes
+  }
+}
+
+/**
+ * The owner's photos first, then zoomed detail crops of the wide photos in the
+ * spare reference slots (FLUX.2 takes up to 4). Returns how many crops were added.
+ */
+export async function buildReferences(images: Buffer[]): Promise<{ references: Buffer[]; crops: number }> {
+  const photos = images.slice(0, MAX_REFERENCES);
+  const references = await Promise.all(photos.map(prepareReference));
+  let crops = 0;
+  // Crops come from the first photo (usually the full front), then the next ones.
+  outer: for (const photo of photos) {
+    for (const area of DETAIL_AREAS) {
+      if (references.length >= MAX_REFERENCES) break outer;
+      const crop = await detailCrop(photo, area);
+      if (crop) {
+        references.push(crop);
+        crops++;
+      }
+    }
+  }
+  return { references, crops };
+}
+
+function detailNote(photoCount: number, crops: number): string {
+  if (crops === 0) return '';
+  const which = photoCount === 1 ? 'the first reference photo' : 'the owner\'s photos';
+  return `\n\nThe last ${crops} reference image${crops > 1 ? 's are' : ' is an'} automatic zoomed-in crop${crops > 1 ? 's' : ''} of ${which}, added only so the print, embroidery, motifs and borders can be seen clearly. They show parts of the SAME garment, not extra garments or extra pieces. Copy the pattern in them exactly: same motif shapes, scale, spacing, direction and colours, in the same places on the garment.`;
 }
 
 function cloudflareMessage(body: unknown): string {
@@ -136,10 +207,9 @@ async function runOnce(references: Buffer[], prompt: string, seed: number): Prom
  * an exhausted daily quota or an unreadable photo comes back to the app as a clear
  * error instead of a job that silently fails; any further variants run in the background.
  */
-export const MAX_REFERENCES = 4; // FLUX.2 takes up to 4 reference images
-
-export async function startCloudflareGenerations(images: Buffer[], prompt: string, count: number): Promise<{ id: string }[]> {
-  const references = await Promise.all(images.slice(0, MAX_REFERENCES).map(prepareReference));
+export async function startCloudflareGenerations(images: Buffer[], basePrompt: string, count: number): Promise<{ id: string }[]> {
+  const { references, crops } = await buildReferences(images);
+  const prompt = basePrompt + detailNote(Math.min(images.length, MAX_REFERENCES), crops);
   const ids = Array.from({ length: count }, () => `cf_${randomBytes(12).toString('hex')}`);
 
   const runVariant = async (id: string, index: number): Promise<void> => {
