@@ -4,7 +4,7 @@ import { Product } from '../types';
 import { categoryLabel } from '../lib/catalog';
 import { usePageMeta } from '../lib/meta';
 import { trackViewItem, trackAddToCart, trackWhatsApp } from '../lib/track';
-import { api } from '../lib/api';
+import { cachedProduct, fetchProduct } from '../lib/productFeed';
 import { config } from '../config';
 import { waLink, productMsg, soldOutMsg } from '../lib/whatsapp';
 import { galleryOf, sizesOf, onSale, sizeOut, allSizesOut } from '../lib/product';
@@ -31,20 +31,28 @@ export default function ProductPage() {
 
   useEffect(() => {
     if (!id) return;
-    setStatus('loading');
-    setProduct(null);
+    // A piece already in the saved catalogue shows at once; fresh data follows.
+    const saved = cachedProduct(id);
+    setStatus(saved ? 'ready' : 'loading');
+    setProduct(saved);
     setQty(1);
     setSize(null);
     setPhotoIndex(0);
     setSizeHint(false);
     setLightbox(false);
-    api
-      .getProduct(id)
+    let live = true;
+    fetchProduct(id)
       .then((p) => {
+        if (!live) return;
         setProduct(p);
         setStatus('ready');
       })
-      .catch(() => setStatus('missing'));
+      .catch(() => {
+        if (live && !saved) setStatus('missing');
+      });
+    return () => {
+      live = false;
+    };
   }, [id]);
 
   usePageMeta(

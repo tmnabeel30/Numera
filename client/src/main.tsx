@@ -17,9 +17,12 @@ import CartDrawer from './components/CartDrawer';
 import AuthModal from './components/AuthModal';
 import { CATEGORIES } from './lib/catalog';
 import { initTracking, trackPageView } from './lib/track';
+import { wakeApi } from './lib/productFeed';
 import './styles.css';
 
 initTracking();
+// The API sleeps on Render's free plan; start waking it now so checkout is ready.
+wakeApi();
 
 function PageViews() {
   const { pathname } = useLocation();

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { Product } from '../types';
-import { api } from '../lib/api';
+import { cachedProducts, fetchProducts } from '../lib/productFeed';
 import { config } from '../config';
 import { waLink, GENERAL_MSG, VIDEO_CALL_MSG, shareStoreMsg, waShareLink } from '../lib/whatsapp';
 import { CATEGORIES, HOME_TITLE, HOME_DESCRIPTION, categoryBySlug } from '../lib/catalog';
@@ -21,7 +21,8 @@ type Sort = 'new' | 'price-asc' | 'price-desc';
 export default function Storefront() {
   const { pathname } = useLocation();
   const current = categoryBySlug(pathname.replace(/^\//, ''));
-  const [products, setProducts] = useState<Product[]>([]);
+  // Last visit's catalogue shows instantly; fresh data replaces it a moment later.
+  const [products, setProducts] = useState<Product[]>(() => cachedProducts() ?? []);
   // The three main categories always show; the others once they have a piece (or are open).
   const shownCategories = CATEGORIES.filter(
     (c) => c.main || c.key === current?.key || products.some((p) => p.category === c.key),
@@ -29,18 +30,20 @@ export default function Storefront() {
   const [search, setSearch] = useState('');
   const [sort, setSort] = useState<Sort>('new');
   const [selected, setSelected] = useState<Product | null>(null);
-  const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading');
+  const [status, setStatus] = useState<'loading' | 'ready' | 'error'>(() =>
+    cachedProducts() ? 'ready' : 'loading',
+  );
 
   usePageMeta(current?.title ?? HOME_TITLE, current?.description ?? HOME_DESCRIPTION);
 
   useEffect(() => {
-    api
-      .listProducts()
+    fetchProducts()
       .then((data) => {
         setProducts(data);
         setStatus('ready');
       })
-      .catch(() => setStatus('error'));
+      // Keep showing the saved catalogue if the refresh fails; error only when there is none.
+      .catch(() => setStatus((s) => (s === 'ready' ? s : 'error')));
   }, []);
 
   // Moving between category pages starts at the top, like a fresh page.
