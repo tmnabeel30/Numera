@@ -79,6 +79,8 @@ struct StudioRootView: View {
             CaptureView()
                 .navigationDestination(for: StudioRoute.self) { route in
                     switch route {
+                    case .truePhotos:
+                        TruePhotoView()
                     case .results(let ids):
                         ResultsView(jobIDs: ids)
                     case .publish(let urls):

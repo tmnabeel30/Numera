@@ -2,6 +2,8 @@ import SwiftUI
 import UIKit
 
 enum StudioRoute: Hashable {
+    /// True photos: the owner's photos on a studio backdrop, made on the phone.
+    case truePhotos
     /// Polling AI generation jobs.
     case results(jobIDs: [String])
     /// Product form for these (already permanent) image URLs.

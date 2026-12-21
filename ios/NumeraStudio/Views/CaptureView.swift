@@ -73,7 +73,7 @@ struct CaptureView: View {
             Text("Photograph a piece")
                 .font(.numeraTitle(28))
                 .foregroundStyle(Color.numeraEmerald)
-            Text("Add up to \(StudioFlow.maxPhotos) photos of the same piece: front, back and close-ups of the work. More angles give the AI a better picture.")
+            Text("Add up to \(StudioFlow.maxPhotos) photos of the same piece: front, back and close-ups of the work. For True photos, a plain wall behind the piece works best.")
                 .font(.subheadline)
                 .foregroundStyle(Color.numeraEmerald.opacity(0.7))
         }
@@ -102,7 +102,7 @@ struct CaptureView: View {
                         Text("No photo yet")
                             .font(.numeraHeading(18))
                             .foregroundStyle(Color.numeraEmerald)
-                        Text("A rough phone photo is fine. The AI will dress a new model in your piece.")
+                        Text("Photograph the piece on a mannequin, a hanger or worn, against a plain wall.")
                             .font(.footnote)
                             .multilineTextAlignment(.center)
                             .foregroundStyle(Color.numeraEmerald.opacity(0.6))
@@ -184,11 +184,11 @@ struct CaptureView: View {
                 ChoiceChips(options: GarmentCategory.allCases, selection: $flow.category) { $0.label }
             }
             VStack(alignment: .leading, spacing: 6) {
-                Text("Scene").font(.subheadline.weight(.medium)).foregroundStyle(Color.numeraEmerald)
+                Text("Scene (AI photos)").font(.subheadline.weight(.medium)).foregroundStyle(Color.numeraEmerald)
                 ChoiceChips(options: StudioScene.allCases, selection: $flow.scene) { $0.label }
             }
             VStack(alignment: .leading, spacing: 6) {
-                Text("How many photos").font(.subheadline.weight(.medium)).foregroundStyle(Color.numeraEmerald)
+                Text("How many AI photos").font(.subheadline.weight(.medium)).foregroundStyle(Color.numeraEmerald)
                 ChoiceChips(options: Array(1...3), selection: $flow.variants) { "\($0)" }
             }
         }
@@ -203,6 +203,22 @@ struct CaptureView: View {
                 NoticeBanner(kind: .info, message: "AI photos aren't available right now. You can still publish your original photo.")
             }
 
+            // True photos first: the garment's own pixels, never redrawn.
+            Button {
+                flow.captureError = nil
+                flow.path.append(.truePhotos)
+            } label: {
+                HStack(spacing: 8) {
+                    Image(systemName: "checkmark.seal")
+                    Text(flow.photos.count > 1 ? "Make True photos from \(flow.photos.count) photos" : "Make a True photo")
+                }
+            }
+            .buttonStyle(NumeraPrimaryButtonStyle())
+            .disabled(flow.isGenerating || flow.isUploadingOriginal || flow.isPreparingPhoto || flow.jpeg == nil)
+            Text("Exact colours and design: only the background is changed.")
+                .font(.footnote)
+                .foregroundStyle(Color.numeraEmerald.opacity(0.6))
+
             if flow.aiConfigured != false {
                 Button {
                     Task { await flow.generate(api: api) }
@@ -213,19 +229,14 @@ struct CaptureView: View {
                         } else {
                             Image(systemName: "sparkles")
                         }
-                        Text(flow.isGenerating ? "Sending to the studio..." : flow.photos.count > 1 ? "Make professional photos from \(flow.photos.count) photos" : "Make professional photos")
+                        Text(flow.isGenerating ? "Sending to the studio..." : "AI model photos (may differ)")
                     }
                 }
-                .buttonStyle(NumeraPrimaryButtonStyle())
+                .buttonStyle(NumeraSecondaryButtonStyle())
                 .disabled(flow.isGenerating || flow.isUploadingOriginal || flow.isPreparingPhoto || flow.jpeg == nil)
             }
 
-            let offerOriginal = flow.aiConfigured == false || (flow.captureError?.offersOriginalFallback ?? false)
-            if offerOriginal {
-                originalButton.buttonStyle(NumeraPrimaryButtonStyle())
-            } else {
-                originalButton.buttonStyle(NumeraSecondaryButtonStyle())
-            }
+            originalButton.buttonStyle(NumeraSecondaryButtonStyle())
 
             if case .notOwner? = flow.captureError {
                 Button("Sign out") { auth.signOut() }
