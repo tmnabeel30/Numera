@@ -215,3 +215,130 @@ struct ColourResponse: Decodable {
     let colour: String
     let base: String?
 }
+
+// MARK: - API contract: product management (GET/PATCH/DELETE /api/products)
+
+/// A posting as stored on the website. Decoding is lenient: prices may arrive as
+/// numbers or numeric strings, and older rows may lack newer fields.
+struct Product: Decodable, Identifiable, Hashable {
+    let id: String
+    var name: String
+    var price: Int
+    var originalPrice: Int?
+    /// Raw category key; `garmentCategory` maps it to the app's enum.
+    var category: String
+    var description: String
+    var imageURLs: [String]
+    var sizes: [String]
+    var soldOutSizes: [String]
+    var featured: Bool
+    var soldOut: Bool
+    var createdAt: String?
+
+    var garmentCategory: GarmentCategory? { GarmentCategory(rawValue: category) }
+    var cover: URL? { imageURLs.first.flatMap(URL.init(string:)) }
+    /// Every size is marked out of stock (the website then treats the piece as sold out).
+    var allSizesOut: Bool { !sizes.isEmpty && sizes.allSatisfy(soldOutSizes.contains) }
+    var isOutOfStock: Bool { soldOut || allSizesOut }
+    var onSale: Bool { (originalPrice ?? 0) > price }
+
+    enum CodingKeys: String, CodingKey {
+        case id, name, price, category, description, sizes, featured
+        case originalPrice = "original_price"
+        case imageURL = "image_url"
+        case imageURLs = "image_urls"
+        case soldOutSizes = "sold_out_sizes"
+        case soldOut = "sold_out"
+        case createdAt = "created_at"
+    }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        if let s = try? c.decode(String.self, forKey: .id) {
+            id = s
+        } else {
+            id = String(try c.decode(Int.self, forKey: .id))
+        }
+        name = (try? c.decode(String.self, forKey: .name)) ?? ""
+        price = Self.rupees(c, .price) ?? 0
+        originalPrice = Self.rupees(c, .originalPrice)
+        category = (try? c.decode(String.self, forKey: .category)) ?? ""
+        description = (try? c.decodeIfPresent(String.self, forKey: .description)) ?? ""
+        var urls = ((try? c.decodeIfPresent([String].self, forKey: .imageURLs)) ?? nil) ?? []
+        if urls.isEmpty, let cover = try? c.decodeIfPresent(String.self, forKey: .imageURL), !cover.isEmpty {
+            urls = [cover]
+        }
+        imageURLs = urls
+        sizes = ((try? c.decodeIfPresent([String].self, forKey: .sizes)) ?? nil) ?? []
+        soldOutSizes = ((try? c.decodeIfPresent([String].self, forKey: .soldOutSizes)) ?? nil) ?? []
+        featured = ((try? c.decodeIfPresent(Bool.self, forKey: .featured)) ?? nil) ?? false
+        soldOut = ((try? c.decodeIfPresent(Bool.self, forKey: .soldOut)) ?? nil) ?? false
+        createdAt = try? c.decodeIfPresent(String.self, forKey: .createdAt)
+    }
+
+    private static func rupees(_ c: KeyedDecodingContainer<CodingKeys>, _ key: CodingKeys) -> Int? {
+        if let d = try? c.decodeIfPresent(Double.self, forKey: key) { return Int(d.rounded()) }
+        if let s = try? c.decodeIfPresent(String.self, forKey: key), let d = Double(s) { return Int(d.rounded()) }
+        return nil
+    }
+}
+
+/// Full replacement of a posting's editable fields (PATCH /api/products/:id).
+/// Every field is sent, so clearing a value (sale price, description) really clears it.
+struct ProductUpdate: Encodable {
+    var name: String
+    var price: Int
+    var originalPrice: Int?
+    var category: String
+    var description: String
+    var imageURLs: [String]
+    var sizes: [String]
+    var soldOutSizes: [String]
+    var featured: Bool
+    var soldOut: Bool
+
+    enum CodingKeys: String, CodingKey {
+        case name, price, category, description, sizes, featured
+        case originalPrice = "original_price"
+        case imageURLs = "image_urls"
+        case soldOutSizes = "sold_out_sizes"
+        case soldOut = "sold_out"
+    }
+
+    func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(name, forKey: .name)
+        try c.encode(price, forKey: .price)
+        if let originalPrice { try c.encode(originalPrice, forKey: .originalPrice) } else { try c.encodeNil(forKey: .originalPrice) }
+        try c.encode(category, forKey: .category)
+        try c.encode(description, forKey: .description)
+        try c.encode(imageURLs, forKey: .imageURLs)
+        try c.encode(sizes, forKey: .sizes)
+        try c.encode(soldOutSizes, forKey: .soldOutSizes)
+        try c.encode(featured, forKey: .featured)
+        try c.encode(soldOut, forKey: .soldOut)
+    }
+}
+
+extension ProductUpdate {
+    init(_ p: Product) {
+        self.init(name: p.name, price: p.price, originalPrice: p.originalPrice, category: p.category,
+                  description: p.description, imageURLs: p.imageURLs, sizes: p.sizes,
+                  soldOutSizes: p.soldOutSizes, featured: p.featured, soldOut: p.soldOut)
+    }
+}
+
+/// Indian-style rupee formatting, e.g. "₹12,500".
+enum Rupees {
+    private static let formatter: NumberFormatter = {
+        let f = NumberFormatter()
+        f.numberStyle = .decimal
+        f.locale = Locale(identifier: "en_IN")
+        f.maximumFractionDigits = 0
+        return f
+    }()
+
+    static func format(_ amount: Int) -> String {
+        "₹" + (formatter.string(from: NSNumber(value: amount)) ?? String(amount))
+    }
+}

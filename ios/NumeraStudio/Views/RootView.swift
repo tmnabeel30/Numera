@@ -7,7 +7,7 @@ struct RootView: View {
     var body: some View {
         ZStack(alignment: .top) {
             if auth.isSignedIn {
-                StudioRootView()
+                SignedInView()
                     .transition(.opacity)
             } else {
                 LoginView()
@@ -44,6 +44,26 @@ struct WakingBanner: View {
         .background(Capsule().fill(Color.numeraEmerald))
         .overlay(Capsule().stroke(Color.numeraGold, lineWidth: 1))
         .shadow(color: .black.opacity(0.15), radius: 8, y: 4)
+    }
+}
+
+/// The owner's two tabs: manage what's on the website, and post a new piece.
+struct SignedInView: View {
+    @StateObject private var tabs = AppTabs()
+    @StateObject private var catalog = CatalogStore()
+
+    var body: some View {
+        TabView(selection: $tabs.selection) {
+            ManageView()
+                .tabItem { Label("Postings", systemImage: "square.grid.2x2") }
+                .tag(AppTab.postings)
+            StudioRootView()
+                .tabItem { Label("New piece", systemImage: "camera") }
+                .tag(AppTab.studio)
+        }
+        .tint(.numeraEmerald)
+        .environmentObject(tabs)
+        .environmentObject(catalog)
     }
 }
 

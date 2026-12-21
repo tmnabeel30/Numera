@@ -4,6 +4,7 @@ struct PublishedView: View {
     let productID: String
 
     @EnvironmentObject private var flow: StudioFlow
+    @EnvironmentObject private var tabs: AppTabs
     @Environment(\.openURL) private var openURL
 
     private var productURL: URL { Config.productURL(id: productID) }
@@ -60,6 +61,14 @@ struct PublishedView: View {
                     Label("Photograph another piece", systemImage: "camera")
                 }
                 .buttonStyle(NumeraPrimaryButtonStyle())
+
+                Button {
+                    flow.reset()
+                    tabs.selection = .postings
+                } label: {
+                    Label("See all postings", systemImage: "square.grid.2x2")
+                }
+                .buttonStyle(NumeraSecondaryButtonStyle())
             }
             .padding(.horizontal, 18)
             .padding(.bottom, 32)

@@ -202,6 +202,37 @@ final class APIClient: ObservableObject {
         return try await send(path: "products", method: "POST", body: body, contentType: "application/json")
     }
 
+    // MARK: Product management
+
+    /// Every posting, in the website's order.
+    func listProducts() async throws -> [Product] {
+        try await send(path: "products", method: "GET")
+    }
+
+    func updateProduct(id: String, _ update: ProductUpdate) async throws -> Product {
+        let body = try JSONEncoder().encode(update)
+        return try await send(path: "products/\(try Self.safeID(id))", method: "PATCH", body: body, contentType: "application/json")
+    }
+
+    /// Deletes the posting and its photos on the server. Cannot be undone.
+    func deleteProduct(id: String) async throws {
+        _ = try await sendRaw(path: "products/\(try Self.safeID(id))", method: "DELETE", body: nil, contentType: nil, trackSlow: true)
+    }
+
+    /// Saves the website order of postings (first id shows first).
+    func reorderProducts(ids: [String]) async throws {
+        let body = try JSONEncoder().encode(["ids": ids])
+        _ = try await sendRaw(path: "products/reorder", method: "POST", body: body, contentType: "application/json", trackSlow: true)
+    }
+
+    /// Product ids are UUIDs (older rows may be numeric). Anything else is refused before it reaches a URL.
+    private static func safeID(_ id: String) throws -> String {
+        guard (1...64).contains(id.count),
+              id.unicodeScalars.allSatisfy({ CharacterSet.alphanumerics.contains($0) || $0 == "-" })
+        else { throw APIError.invalidResponse }
+        return id
+    }
+
     // MARK: Core
 
     private func send<T: Decodable>(
@@ -211,6 +242,22 @@ final class APIClient: ObservableObject {
         contentType: String? = nil,
         trackSlow: Bool = true
     ) async throws -> T {
+        let data = try await sendRaw(path: path, method: method, body: body, contentType: contentType, trackSlow: trackSlow)
+        do {
+            return try decoder.decode(T.self, from: data)
+        } catch {
+            throw APIError.invalidResponse
+        }
+    }
+
+    /// Runs the request with auth, one token refresh on 401, and error mapping; returns the raw body.
+    private func sendRaw(
+        path: String,
+        method: String,
+        body: Data?,
+        contentType: String?,
+        trackSlow: Bool
+    ) async throws -> Data {
         let slowTimer = trackSlow ? startSlowTimer() : nil
         defer { if let slowTimer { stopSlowTimer(slowTimer) } }
 
@@ -229,12 +276,7 @@ final class APIClient: ObservableObject {
             let parsed = try? decoder.decode(APIErrorBody.self, from: data)
             throw APIError.server(status: status, code: parsed?.code, message: parsed?.error)
         }
-
-        do {
-            return try decoder.decode(T.self, from: data)
-        } catch {
-            throw APIError.invalidResponse
-        }
+        return data
     }
 
     private func perform(path: String, method: String, body: Data?, contentType: String?, forceRefresh: Bool) async throws -> (Data, Int) {
