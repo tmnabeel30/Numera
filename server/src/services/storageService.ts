@@ -23,7 +23,18 @@ export async function optimizeImage(buffer: Buffer): Promise<{ buffer: Buffer; c
   }
 }
 
-/** Upload a product photo, compressed for the web first. Returns its public URL. */
+/**
+ * Where the full-quality original of a web photo is kept: "abc.jpg" -> "abc.full.jpg".
+ * The shop shows the web copy everywhere and loads this one only in the full-screen zoom.
+ */
+export function fullPathFor(path: string): string {
+  return path.replace(/(\.[a-z0-9]+)?$/i, (ext) => `.full${ext}`);
+}
+
+/**
+ * Upload a product photo. The shop gets a web-sized copy (returned URL); when that copy
+ * differs from what was uploaded, the original is kept beside it for the zoom view.
+ */
 export async function uploadImage(original: Buffer, originalType: string): Promise<string> {
   const optimized = await optimizeImage(original);
   const buffer = optimized?.buffer ?? original;
@@ -35,6 +46,17 @@ export async function uploadImage(original: Buffer, originalType: string): Promi
     .from(PRODUCT_BUCKET)
     .upload(path, buffer, { contentType, upsert: false });
   if (error) throw error;
+
+  if (optimized) {
+    // Best effort: without the original, the zoom simply shows the web copy.
+    const { error: fullError } = await supabase.storage
+      .from(PRODUCT_BUCKET)
+      .upload(fullPathFor(path), original, { contentType: originalType, upsert: true });
+    if (fullError) {
+      // eslint-disable-next-line no-console
+      console.warn('Could not keep the full-quality original:', fullError.message);
+    }
+  }
 
   const { data } = supabase.storage.from(PRODUCT_BUCKET).getPublicUrl(path);
   return data.publicUrl;
@@ -51,7 +73,8 @@ export function storagePathFromUrl(url: string): string | null {
 export async function removeImageByUrl(url: string): Promise<void> {
   const path = storagePathFromUrl(url);
   if (!path) return;
-  const { error } = await supabase.storage.from(PRODUCT_BUCKET).remove([path]);
+  // The full-quality original goes with it (removing a file that isn't there is fine).
+  const { error } = await supabase.storage.from(PRODUCT_BUCKET).remove([path, fullPathFor(path)]);
   if (error) {
     // eslint-disable-next-line no-console
     console.warn('Could not remove product image:', error.message);

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { fullSizeUrl } from '../lib/image';
 
 const MIN_SCALE = 1;
 const MAX_SCALE = 4;
@@ -23,6 +24,24 @@ export default function ImageLightbox({
   onClose: () => void;
 }) {
   const [t, setT] = useState<Transform>({ scale: 1, x: 0, y: 0 });
+  // Opens on the shop's web copy at once, then swaps in the full-quality original once it
+  // has loaded. Photos without an original simply stay on the web copy.
+  const [shown, setShown] = useState(src);
+  useEffect(() => {
+    setShown(src);
+    const full = fullSizeUrl(src);
+    if (full === src) return;
+    let live = true;
+    const probe = new Image();
+    probe.onload = () => {
+      if (live) setShown(full);
+    };
+    probe.src = full;
+    return () => {
+      live = false;
+      probe.onload = null;
+    };
+  }, [src]);
   const [active, setActive] = useState(false);
   const overlayRef = useRef<HTMLDivElement>(null);
   const imgRef = useRef<HTMLImageElement>(null);
@@ -189,7 +208,7 @@ export default function ImageLightbox({
       </button>
       <img
         ref={imgRef}
-        src={src}
+        src={shown}
         alt={alt}
         draggable={false}
         style={{ transform: `translate3d(${t.x}px, ${t.y}px, 0) scale(${t.scale})` }}

@@ -43,8 +43,8 @@ export async function shrinkOversizedProductPhotos(): Promise<void> {
           next.push(url);
           continue;
         }
-        // uploadImage re-runs the optimizer; on an already web-sized JPEG it keeps the file as is.
-        next.push(await uploadImage(optimized.buffer, optimized.contentType));
+        // uploadImage makes the same web copy and keeps this original beside it for the zoom.
+        next.push(await uploadImage(original, res.headers.get('content-type') || 'image/jpeg'));
         changed = true;
         replaced++;
         // eslint-disable-next-line no-console

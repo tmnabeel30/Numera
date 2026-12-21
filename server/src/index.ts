@@ -13,6 +13,7 @@ import { seedProducts } from './seed';
 import { requireOwner } from './middleware/requireOwner';
 import { webhook } from './controllers/orderController';
 import { shrinkOversizedProductPhotos } from './services/imageMaintenance';
+import { restoreLegacyOriginals } from './services/legacyOriginals';
 
 const app = express();
 
@@ -66,10 +67,16 @@ app.use(errorHandler);
 app.listen(env.port, () => {
   // Background tidy-up once the server is up: web-sized copies of any oversized photos.
   setTimeout(() => {
-    shrinkOversizedProductPhotos().catch((e) =>
-      // eslint-disable-next-line no-console
-      console.warn('Photo shrink skipped:', (e as Error).message),
-    );
+    restoreLegacyOriginals()
+      .catch((e) =>
+        // eslint-disable-next-line no-console
+        console.warn('Original restore skipped:', (e as Error).message),
+      )
+      .then(() => shrinkOversizedProductPhotos())
+      .catch((e) =>
+        // eslint-disable-next-line no-console
+        console.warn('Photo shrink skipped:', (e as Error).message),
+      );
   }, 20_000);
   // eslint-disable-next-line no-console
   console.log(`Numera API listening on http://localhost:${env.port}`);
