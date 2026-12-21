@@ -21,6 +21,10 @@ struct ProductEditView: View {
     @State private var soldOutSizes: Set<String> = []
     @State private var soldOut = false
     @State private var featured = false
+    @State private var listed = true
+    @State private var counting = false
+    @State private var counts: [String: Int] = [:]
+    @State private var originalStock: [String: Int] = [:]
     @State private var newSize = ""
 
     // Work in progress
@@ -45,6 +49,13 @@ struct ProductEditView: View {
     private var price: Int? { PublishView.parseRupees(priceText) }
     private var originalPrice: Int? { PublishView.parseRupees(originalPriceText) }
 
+    /// Stock counts as they would be saved: only the piece's current sizes (or one count without sizes).
+    private var stockDraft: [String: Int] {
+        guard counting else { return [:] }
+        let keys = sizes.isEmpty ? [Product.unsizedKey] : sizes
+        return Dictionary(uniqueKeysWithValues: keys.map { ($0, counts[$0] ?? 0) })
+    }
+
     /// The draft as it would be saved (nil while a number field can't be read).
     private var draft: ProductUpdate? {
         guard let price else { return nil }
@@ -54,14 +65,18 @@ struct ProductEditView: View {
             name: trimmed(name), price: price, originalPrice: op, category: category,
             description: trimmed(description), imageURLs: photos, sizes: sizes,
             soldOutSizes: sizes.filter { soldOutSizes.contains($0) },
-            featured: featured, soldOut: soldOut
+            featured: featured,
+            // While counting, the counts decide what's sold out (the server sets it).
+            soldOut: counting ? false : soldOut,
+            listed: listed,
+            stock: stockDraft == originalStock ? nil : stockDraft
         )
     }
 
     private var isDirty: Bool {
         guard let original else { return false }
         guard let draft else { return true }
-        return !Self.same(draft, original)
+        return !Self.same(draft, original) || draft.stock != nil
     }
 
     private var validationMessage: String? {
@@ -318,6 +333,44 @@ struct ProductEditView: View {
 
     private var stockCard: some View {
         NumeraCard(title: "Stock") {
+            Toggle(isOn: $listed) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(listed ? "Shown on the website" : "Hidden from the website")
+                        .font(.subheadline.weight(.medium)).foregroundStyle(Color.numeraEmerald)
+                    Text("Hidden pieces stay here in the app with their stock.")
+                        .font(.caption).foregroundStyle(Color.numeraEmerald.opacity(0.6))
+                }
+            }
+            .tint(.green)
+
+            Toggle(isOn: Binding(get: { counting }, set: { on in
+                withAnimation {
+                    if on && counts.isEmpty, let product { counts = StockCountsEditor.startingCounts(for: product) }
+                    counting = on
+                }
+            })) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Count stock").font(.subheadline.weight(.medium)).foregroundStyle(Color.numeraEmerald)
+                    Text("Orders take pieces off and cancellations put them back. At 0 it shows Sold out.")
+                        .font(.caption).foregroundStyle(Color.numeraEmerald.opacity(0.6))
+                }
+            }
+            .tint(.numeraGold)
+
+            if counting {
+                StockCountsEditor(keys: sizes.isEmpty ? [Product.unsizedKey] : sizes, counts: $counts)
+                if !sizes.isEmpty {
+                    FlowLayout {
+                        ForEach(sizes, id: \.self) { size in
+                            SizeChip(label: "Remove \(size)", isOn: false) {
+                                sizes.removeAll { $0 == size }
+                                soldOutSizes.remove(size)
+                                counts[size] = nil
+                            }
+                        }
+                    }
+                }
+            } else {
             Toggle(isOn: $soldOut) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Whole piece sold out").font(.subheadline.weight(.medium)).foregroundStyle(Color.numeraEmerald)
@@ -362,6 +415,7 @@ struct ProductEditView: View {
                         if size != sizes.last { Divider() }
                     }
                 }
+            }
             }
 
             HStack(spacing: 8) {
@@ -417,6 +471,12 @@ struct ProductEditView: View {
         soldOutSizes = Set(u.soldOutSizes)
         soldOut = u.soldOut
         featured = u.featured
+        listed = u.listed
+        if let product {
+            originalStock = product.stock
+            counting = product.isCounted
+            counts = product.isCounted ? product.stock : [:]
+        }
     }
 
     private func move(photoAt from: Int, to: Int) {
@@ -484,6 +544,7 @@ struct ProductEditView: View {
         a.name == b.name && a.price == b.price && a.originalPrice == b.originalPrice && a.category == b.category
             && a.description == b.description && a.imageURLs == b.imageURLs && a.sizes == b.sizes
             && a.soldOutSizes == b.soldOutSizes && a.featured == b.featured && a.soldOut == b.soldOut
+            && a.listed == b.listed
     }
 }
 

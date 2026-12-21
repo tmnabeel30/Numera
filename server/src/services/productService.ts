@@ -1,6 +1,7 @@
 import { supabase } from '../supabase';
 import { Product, ProductInput } from '../types';
 import { removeImageByUrl } from './storageService';
+import { withStockFlags } from './inventory';
 
 export async function listProducts(): Promise<Product[]> {
   const { data, error } = await supabase
@@ -31,7 +32,8 @@ export async function getProduct(id: string): Promise<Product | null> {
 }
 
 export async function createProduct(input: ProductInput): Promise<Product> {
-  const { data, error } = await supabase.from('products').insert(input).select().single();
+  const row = input.stock !== undefined ? { ...input, ...withStockFlags(input as Product) } : input;
+  const { data, error } = await supabase.from('products').insert(row).select().single();
   if (error) throw error;
   return data as Product;
 }
@@ -47,9 +49,16 @@ function galleryOf(p: Product | null): string[] {
 export async function updateProduct(id: string, input: Partial<ProductInput>): Promise<Product> {
   const existing = await getProduct(id);
 
+  // New counts (or new sizes on a counted piece): availability follows the counts.
+  let patch: Partial<ProductInput> = input;
+  const counted = existing?.stock && Object.keys(existing.stock).length > 0;
+  if (existing && (input.stock !== undefined || (input.sizes !== undefined && counted))) {
+    patch = { ...input, ...withStockFlags({ ...existing, ...input } as Product) };
+  }
+
   const { data, error } = await supabase
     .from('products')
-    .update(input)
+    .update(patch)
     .eq('id', id)
     .select()
     .single();

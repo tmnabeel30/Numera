@@ -13,6 +13,9 @@ import { Product } from '../types';
  */
 
 const CACHE_KEY = 'numera:catalog:v1';
+
+/** Pieces the owner hid in the app stay off the shop, whichever source answered. */
+const onShop = (p: Product) => p.listed !== false;
 const CACHE_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
 
 type Cached = { at: number; products: Product[] };
@@ -23,7 +26,7 @@ export function cachedProducts(): Product[] | null {
     if (!raw) return null;
     const c = JSON.parse(raw) as Cached;
     if (!Array.isArray(c.products) || Date.now() - c.at > CACHE_MAX_AGE_MS) return null;
-    return c.products;
+    return c.products.filter(onShop);
   } catch {
     return null;
   }
@@ -79,7 +82,7 @@ export async function fetchProducts(): Promise<Product[]> {
       if (!Array.isArray(rows)) throw new Error('Unexpected catalogue reply');
       return rows;
     });
-  const products = await firstOk([viaApi, fromSupabase('select=*&order=sort_order.asc')]);
+  const products = (await firstOk([viaApi, fromSupabase('select=*&order=sort_order.asc')])).filter(onShop);
   remember(products);
   return products;
 }
@@ -95,7 +98,9 @@ export async function fetchProduct(id: string): Promise<Product> {
     if (!rows[0]) throw new Error('Not found');
     return rows[0];
   });
-  return firstOk([viaApi, viaDb]);
+  const product = await firstOk([viaApi, viaDb]);
+  if (!onShop(product)) throw new Error('Not on the shop');
+  return product;
 }
 
 let woken = false;

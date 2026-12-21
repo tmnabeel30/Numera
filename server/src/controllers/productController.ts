@@ -57,6 +57,21 @@ function validate(body: Record<string, unknown>, partial = false): Partial<Produ
   }
   if (body.featured !== undefined) out.featured = Boolean(body.featured);
   if (body.sold_out !== undefined) out.sold_out = Boolean(body.sold_out);
+  if (body.listed !== undefined) out.listed = Boolean(body.listed);
+  if (body.stock !== undefined) {
+    if (body.stock === null || typeof body.stock !== 'object' || Array.isArray(body.stock))
+      throw httpError(400, 'stock must be an object of size → count');
+    const stock: Record<string, number> = {};
+    for (const [key, value] of Object.entries(body.stock as Record<string, unknown>)) {
+      const size = String(key).trim();
+      if (!size || size.length > 30) throw httpError(400, 'Size labels must be short');
+      const qty = Number(value);
+      if (!Number.isInteger(qty) || qty < 0 || qty > 100000) throw httpError(400, `Stock for ${size} must be a whole number from 0`);
+      stock[size] = qty;
+    }
+    if (Object.keys(stock).length > 13) throw httpError(400, 'Too many stock entries');
+    out.stock = stock;
+  }
 
   return out;
 }

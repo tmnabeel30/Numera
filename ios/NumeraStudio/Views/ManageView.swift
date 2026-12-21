@@ -113,6 +113,12 @@ struct ManageView: View {
                             Button {
                                 UIApplication.shared.open(Config.productURL(id: product.id))
                             } label: { Label("Open on website", systemImage: "safari") }
+                            Button {
+                                Task { await catalog.setListed(!product.listed, for: product, api: api) }
+                            } label: {
+                                Label(product.listed ? "Hide from website" : "Show on website",
+                                      systemImage: product.listed ? "eye.slash" : "eye")
+                            }
                             Button(role: .destructive) {
                                 pendingDelete = product
                             } label: { Label("Delete", systemImage: "trash") }
@@ -266,7 +272,10 @@ struct PostingRow: View {
                         .font(.caption)
                         .foregroundStyle(Color.numeraEmerald.opacity(0.55))
                 }
-                stockBadge
+                HStack(spacing: 6) {
+                    if !product.listed { Badge(text: "Hidden", color: .gray) }
+                    StockBadge(product: product)
+                }
             }
             Spacer(minLength: 0)
             if isBusy { ProgressView().tint(.numeraGold) }
@@ -275,16 +284,6 @@ struct PostingRow: View {
         .opacity(product.isOutOfStock ? 0.75 : 1)
     }
 
-    @ViewBuilder
-    private var stockBadge: some View {
-        if product.isOutOfStock {
-            Badge(text: "Sold out", color: .red.opacity(0.75))
-        } else if !product.soldOutSizes.isEmpty {
-            Badge(text: "\(product.soldOutSizes.count) of \(product.sizes.count) sizes out", color: .orange)
-        } else {
-            Badge(text: "In stock", color: .green)
-        }
-    }
 }
 
 struct Badge: View {

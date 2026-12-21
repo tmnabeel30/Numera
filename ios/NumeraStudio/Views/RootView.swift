@@ -47,7 +47,7 @@ struct WakingBanner: View {
     }
 }
 
-/// The owner's two tabs: manage what's on the website, and post a new piece.
+/// The owner's tabs: postings, inventory, and posting a new piece.
 struct SignedInView: View {
     @StateObject private var tabs = AppTabs()
     @StateObject private var catalog = CatalogStore()
@@ -57,6 +57,9 @@ struct SignedInView: View {
             ManageView()
                 .tabItem { Label("Postings", systemImage: "square.grid.2x2") }
                 .tag(AppTab.postings)
+            InventoryView()
+                .tabItem { Label("Inventory", systemImage: "shippingbox") }
+                .tag(AppTab.inventory)
             StudioRootView()
                 .tabItem { Label("New piece", systemImage: "camera") }
                 .tag(AppTab.studio)

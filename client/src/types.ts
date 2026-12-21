@@ -22,6 +22,10 @@ export interface Product {
   /** Featured items appear first in the storefront grid. */
   featured: boolean;
   sold_out: boolean;
+  /** False when the owner hid the piece from the shop (set in the app). Missing = shown. */
+  listed?: boolean;
+  /** Stock counts per size ({"M": 3}), or {"_": n} without sizes. Missing key = not counted. */
+  stock?: Record<string, number>;
 }
 
 export interface ProductInput {

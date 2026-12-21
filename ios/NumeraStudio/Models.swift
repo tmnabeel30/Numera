@@ -234,6 +234,21 @@ struct Product: Decodable, Identifiable, Hashable {
     var featured: Bool
     var soldOut: Bool
     var createdAt: String?
+    /// Shown on the website. Hidden pieces stay here in the app.
+    var listed: Bool
+    /// Stock counts per size, or `Product.unsizedKey` for a piece without sizes. Empty = not counted.
+    var stock: [String: Int]
+
+    static let unsizedKey = "_"
+    /// At or below this many pieces left, a counted piece shows as low stock.
+    static let lowStockLevel = 2
+
+    var isCounted: Bool { !stock.isEmpty }
+    /// Keys that are counted, in display order.
+    var countedKeys: [String] { sizes.isEmpty ? (stock[Self.unsizedKey] != nil ? [Self.unsizedKey] : []) : sizes.filter { stock[$0] != nil } }
+    var totalUnits: Int { countedKeys.reduce(0) { $0 + (stock[$1] ?? 0) } }
+    var lowStockKeys: [String] { countedKeys.filter { (1...Self.lowStockLevel).contains(stock[$0] ?? 0) } }
+    var isLowStock: Bool { !isOutOfStock && !lowStockKeys.isEmpty }
 
     var garmentCategory: GarmentCategory? { GarmentCategory(rawValue: category) }
     var cover: URL? { imageURLs.first.flatMap(URL.init(string:)) }
@@ -250,6 +265,7 @@ struct Product: Decodable, Identifiable, Hashable {
         case soldOutSizes = "sold_out_sizes"
         case soldOut = "sold_out"
         case createdAt = "created_at"
+        case listed, stock
     }
 
     init(from decoder: Decoder) throws {
@@ -274,6 +290,14 @@ struct Product: Decodable, Identifiable, Hashable {
         featured = ((try? c.decodeIfPresent(Bool.self, forKey: .featured)) ?? nil) ?? false
         soldOut = ((try? c.decodeIfPresent(Bool.self, forKey: .soldOut)) ?? nil) ?? false
         createdAt = try? c.decodeIfPresent(String.self, forKey: .createdAt)
+        listed = ((try? c.decodeIfPresent(Bool.self, forKey: .listed)) ?? nil) ?? true
+        if let ints = try? c.decodeIfPresent([String: Int].self, forKey: .stock) {
+            stock = ints
+        } else if let doubles = try? c.decodeIfPresent([String: Double].self, forKey: .stock) {
+            stock = doubles.mapValues { Int($0) }
+        } else {
+            stock = [:]
+        }
     }
 
     private static func rupees(_ c: KeyedDecodingContainer<CodingKeys>, _ key: CodingKeys) -> Int? {
@@ -296,9 +320,12 @@ struct ProductUpdate: Encodable {
     var soldOutSizes: [String]
     var featured: Bool
     var soldOut: Bool
+    var listed: Bool
+    /// Sent only when the counts changed: the server then sets sold-out from them.
+    var stock: [String: Int]?
 
     enum CodingKeys: String, CodingKey {
-        case name, price, category, description, sizes, featured
+        case name, price, category, description, sizes, featured, listed, stock
         case originalPrice = "original_price"
         case imageURLs = "image_urls"
         case soldOutSizes = "sold_out_sizes"
@@ -317,6 +344,8 @@ struct ProductUpdate: Encodable {
         try c.encode(soldOutSizes, forKey: .soldOutSizes)
         try c.encode(featured, forKey: .featured)
         try c.encode(soldOut, forKey: .soldOut)
+        try c.encode(listed, forKey: .listed)
+        if let stock { try c.encode(stock, forKey: .stock) }
     }
 }
 
@@ -324,7 +353,8 @@ extension ProductUpdate {
     init(_ p: Product) {
         self.init(name: p.name, price: p.price, originalPrice: p.originalPrice, category: p.category,
                   description: p.description, imageURLs: p.imageURLs, sizes: p.sizes,
-                  soldOutSizes: p.soldOutSizes, featured: p.featured, soldOut: p.soldOut)
+                  soldOutSizes: p.soldOutSizes, featured: p.featured, soldOut: p.soldOut,
+                  listed: p.listed, stock: nil)
     }
 }
 

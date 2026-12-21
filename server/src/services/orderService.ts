@@ -1,4 +1,6 @@
 import { supabase } from '../supabase';
+import { moveStockForOrder } from './stockService';
+import { stockKey } from './inventory';
 import { env } from '../env';
 import { httpError } from '../middleware/errorHandler';
 import { notifyNewOrder, notifyOwner } from './pushService';
@@ -62,6 +64,10 @@ export async function createOrder(
         throw httpError(400, `"${product.name}" has just sold out`);
       if (i.size && soldOutSizes.includes(i.size))
         throw httpError(400, `"${product.name}" in size ${i.size} has just sold out`);
+      const key = stockKey(product, i.size);
+      const left = key ? product.stock?.[key] ?? 0 : null;
+      if (left !== null && left < i.qty)
+        throw httpError(400, `Only ${left} left of "${product.name}"${i.size ? ` in size ${i.size}` : ''}`);
     }
     const item: OrderItem = {
       product_id: product.id,
@@ -102,6 +108,8 @@ export async function createOrder(
 
   // Cash-on-delivery orders alert the owner now; online ones once paid.
   if (!manual && !online) safely(() => notifyNewOrder(order));
+  // A real sale takes its pieces off the stock counts (online orders: once paid).
+  if (manual || !online) await moveStockForOrder(order, 'take');
 
   if (userId) {
     // Best-effort: a failed profile save must never fail the order itself.
@@ -209,6 +217,7 @@ async function markPaid(order: Order, payment: rz.RzPayment): Promise<Order> {
   if (!data) return getOrder(order.id); // someone else already marked it paid
 
   const paid = data as Order;
+  await moveStockForOrder(paid, 'take');
   safely(() => notifyNewOrder(paid));
   return paid;
 }
@@ -296,6 +305,7 @@ export async function switchToCod(orderId: string): Promise<Order> {
     payment_status: 'unpaid',
     status: 'pending',
   });
+  await moveStockForOrder(updated, 'take');
   safely(() => notifyNewOrder(updated));
   return updated;
 }
@@ -452,5 +462,8 @@ export async function updateOrderStatus(id: string, status: OrderStatus): Promis
     .maybeSingle();
   if (error) throw error;
   if (!data) throw httpError(404, 'Order not found');
-  return data as Order;
+  const order = data as Order;
+  // A cancelled order puts its pieces back on the shelf (only if it took them).
+  if (status === 'cancelled') await moveStockForOrder(order, 'return');
+  return order;
 }

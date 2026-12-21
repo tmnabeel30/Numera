@@ -3,6 +3,7 @@ import SwiftUI
 /// Which tab the signed-in owner is on.
 enum AppTab: Hashable {
     case postings
+    case inventory
     case studio
 }
 
@@ -66,6 +67,16 @@ final class CatalogStore: ObservableObject {
 
     /// Quick stock switch from the list: the whole piece in stock or sold out.
     func setSoldOut(_ soldOut: Bool, for product: Product, api: APIClient) async {
+        // Counted pieces follow their counts: sold out = every count to 0; back in stock needs a number.
+        if product.isCounted {
+            if soldOut {
+                let zeros = Dictionary(uniqueKeysWithValues: product.stock.keys.map { ($0, 0) })
+                _ = await saveStock(zeros, listed: product.listed, for: product, api: api)
+            } else {
+                errorMessage = "\"\(product.name)\" is counted. Open it in Inventory and enter how many you have."
+            }
+            return
+        }
         busyIDs.insert(product.id)
         defer { busyIDs.remove(product.id) }
         var update = ProductUpdate(product)
@@ -77,6 +88,38 @@ final class CatalogStore: ObservableObject {
             errorMessage = nil
         } catch {
             errorMessage = "Couldn't update \"\(product.name)\": \(error.localizedDescription)"
+        }
+    }
+
+    /// Show or hide a piece on the website. Hidden pieces stay in the app.
+    func setListed(_ listed: Bool, for product: Product, api: APIClient) async {
+        var update = ProductUpdate(product)
+        update.listed = listed
+        await save(update, for: product, api: api)
+    }
+
+    /// Save new stock counts (empty = stop counting) and whether the piece shows on the website.
+    /// The server sets sold-out from the counts.
+    func saveStock(_ stock: [String: Int], listed: Bool, for product: Product, api: APIClient) async -> Bool {
+        var update = ProductUpdate(product)
+        update.stock = stock
+        update.listed = listed
+        // While counting, the counts decide what's sold out (the server sets it).
+        if !stock.isEmpty { update.soldOut = false }
+        return await save(update, for: product, api: api)
+    }
+
+    @discardableResult
+    private func save(_ update: ProductUpdate, for product: Product, api: APIClient) async -> Bool {
+        busyIDs.insert(product.id)
+        defer { busyIDs.remove(product.id) }
+        do {
+            replace(try await api.updateProduct(id: product.id, update))
+            errorMessage = nil
+            return true
+        } catch {
+            errorMessage = "Couldn't update \"\(product.name)\": \(error.localizedDescription)"
+            return false
         }
     }
 

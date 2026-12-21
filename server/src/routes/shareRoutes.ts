@@ -58,7 +58,7 @@ ${image ? `<meta property="og:image" content="${escapeHtml(image)}">\n` : ''}<me
 
 shareRoutes.get('/sitemap.xml', async (_req: Request, res: Response, next: NextFunction) => {
   try {
-    const products = await listProducts();
+    const products = (await listProducts()).filter((p) => p.listed !== false);
     const entries = [
       `<url><loc>${env.clientUrl}/</loc><changefreq>daily</changefreq><priority>1.0</priority></url>`,
       `<url><loc>${env.clientUrl}/policies</loc><changefreq>monthly</changefreq><priority>0.3</priority></url>`,

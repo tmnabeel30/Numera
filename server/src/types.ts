@@ -21,7 +21,15 @@ export interface Product {
   /** Featured items appear first in the storefront grid. */
   featured: boolean;
   sold_out: boolean;
+  /** Shown on the website. Hidden pieces stay in the app and admin. Missing = listed. */
+  listed?: boolean;
+  /** Stock counts per size ({"M": 3}), or {"_": n} for a piece without sizes. Missing key = not counted. */
+  stock?: StockCounts;
 }
+
+/** Key used in `stock` for a piece that has no sizes. */
+export const UNSIZED_STOCK_KEY = '_';
+export type StockCounts = Record<string, number>;
 
 export interface ProductInput {
   name: string;
@@ -35,6 +43,8 @@ export interface ProductInput {
   sold_out_sizes?: string[];
   featured?: boolean;
   sold_out?: boolean;
+  listed?: boolean;
+  stock?: StockCounts;
 }
 
 /**

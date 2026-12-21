@@ -172,6 +172,10 @@ export default function ItemList({
                   · {categoryLabel(p.category)}
                   {photos.length > 1 ? ` · ${photos.length} photos` : ''}
                   {p.sold_out ? ' · SOLD OUT' : ''}
+                  {p.listed === false ? ' · HIDDEN FROM SHOP' : ''}
+                  {p.stock && Object.keys(p.stock).length > 0
+                    ? ` · ${Object.values(p.stock).reduce((a, n) => a + n, 0)} in stock`
+                    : ''}
                 </div>
                 {sizes.length > 0 && (
                   <div className="item-sizes">
