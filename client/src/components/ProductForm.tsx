@@ -13,6 +13,7 @@ const SIZE_SUGGESTIONS: Record<Category, string[]> = {
   abaya: ['52', '54', '56', '58', '60', 'Free size'],
   lehenga: ['Semi-stitched', 'Unstitched', 'S', 'M', 'L', 'XL', 'Custom fit'],
   gharara: ['Unstitched', 'S', 'M', 'L', 'XL', 'XXL'],
+  sharara: ['Unstitched', 'S', 'M', 'L', 'XL', 'XXL'],
   patiala: ['Unstitched', 'S', 'M', 'L', 'XL', 'XXL'],
   palazzo: ['Unstitched', 'S', 'M', 'L', 'XL', 'XXL'],
   churidar: ['Unstitched', 'S', 'M', 'L', 'XL', 'XXL'],

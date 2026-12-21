@@ -1,4 +1,4 @@
-export const CATEGORY_KEYS = ['lehenga', 'suit', 'abaya', 'gharara', 'patiala', 'palazzo', 'churidar', 'kameez', 'frock', 'top'] as const;
+export const CATEGORY_KEYS = ['lehenga', 'suit', 'abaya', 'gharara', 'sharara', 'patiala', 'palazzo', 'churidar', 'kameez', 'frock', 'top'] as const;
 export type Category = (typeof CATEGORY_KEYS)[number];
 
 export interface Product {

@@ -72,6 +72,18 @@ export const CATEGORIES: CategoryInfo[] = [
     blurb: 'Flared ghararas with the kameez and dupatta, for mehndi, walima and Eid.',
   },
   {
+    key: 'sharara',
+    label: 'Sharara Suit',
+    plural: 'Sharara Suits',
+    slug: 'sharara-suits',
+    occasion: 'Mehndi, Walima & Eid',
+    title: 'Sharara Suits in Delhi | Batla House, Jamia Nagar | Numera',
+    description:
+      'Sharara suits from Numera, Batla House, Jamia Nagar, Delhi. See the price online, ask for a live video call on WhatsApp, and pay on delivery. Free hand delivery anywhere in Delhi.',
+    heading: 'Sharara suits',
+    blurb: 'Wide, floor-length shararas with the kameez and dupatta, for mehndi, walima and Eid.',
+  },
+  {
     key: 'patiala',
     label: 'Patiala Suit',
     plural: 'Patiala Suits',

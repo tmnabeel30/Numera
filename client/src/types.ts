@@ -1,6 +1,6 @@
 export type Category =
   | 'lehenga' | 'suit' | 'abaya'
-  | 'gharara' | 'patiala' | 'palazzo' | 'churidar' | 'kameez' | 'frock' | 'top';
+  | 'gharara' | 'sharara' | 'patiala' | 'palazzo' | 'churidar' | 'kameez' | 'frock' | 'top';
 
 export interface Product {
   id: string;

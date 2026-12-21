@@ -7,6 +7,7 @@ enum GarmentCategory: String, CaseIterable, Identifiable, Codable, Hashable {
     case suit
     case abaya
     case gharara
+    case sharara
     case patiala
     case palazzo
     case churidar
@@ -22,6 +23,7 @@ enum GarmentCategory: String, CaseIterable, Identifiable, Codable, Hashable {
         case .suit: return "Pakistani suit"
         case .abaya: return "Abaya"
         case .gharara: return "Gharara"
+        case .sharara: return "Sharara"
         case .patiala: return "Patiala"
         case .palazzo: return "Palazzo"
         case .churidar: return "Churidar"
@@ -33,7 +35,7 @@ enum GarmentCategory: String, CaseIterable, Identifiable, Codable, Hashable {
 
     var sizePresets: [String] {
         switch self {
-        case .suit, .gharara, .patiala, .palazzo, .churidar: return ["Unstitched", "S", "M", "L", "XL", "XXL"]
+        case .suit, .gharara, .sharara, .patiala, .palazzo, .churidar: return ["Unstitched", "S", "M", "L", "XL", "XXL"]
         case .abaya: return ["52", "54", "56", "58", "60", "Free size"]
         case .lehenga: return ["Semi-stitched", "Unstitched", "S", "M", "L", "XL", "Custom fit"]
         case .kameez: return ["S", "M", "L", "XL", "XXL"]
@@ -181,6 +183,7 @@ enum PieceDetails {
         case .lehenga: return ["Lehenga skirt", "Choli / blouse", "Dupatta", "Can-can"]
         case .abaya: return ["Abaya", "Hijab / scarf", "Belt", "Inner slip"]
         case .gharara: return ["Kameez", "Gharara", "Dupatta"]
+        case .sharara: return ["Kameez", "Sharara", "Dupatta"]
         case .patiala: return ["Kameez", "Patiala salwar", "Dupatta"]
         case .palazzo: return ["Kameez", "Palazzo", "Dupatta"]
         case .churidar: return ["Kameez / anarkali", "Churidar", "Dupatta"]

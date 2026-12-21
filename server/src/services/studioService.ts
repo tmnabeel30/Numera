@@ -90,6 +90,13 @@ const GARMENT_WORDING: Record<StudioCategory, { name: string; parts: string; sty
     styling:
       "She wears it in a modest, elegant way, with the dupatta (if shown) draped over the shoulders or arm as is traditional; the full length of the kameez and the bottoms are visible. Minimal, tasteful jewellery. The full flare of the gharara is visible.",
   },
+  sharara: {
+    name: "a sharara suit",
+    parts:
+      "the sharara suit: the kameez (tunic), the wide flared sharara trousers that flare out from the hips down to the floor, and the dupatta (if one is shown), exactly as they appear in the reference",
+    styling:
+      "She wears it in a modest, elegant way, with the dupatta (if shown) draped over the shoulders or arm as is traditional; the full length of the kameez and the bottoms are visible. Minimal, tasteful jewellery. The full flare of the sharara down to the floor is visible.",
+  },
   patiala: {
     name: "a Patiala suit",
     parts:
