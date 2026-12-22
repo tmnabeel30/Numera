@@ -57,6 +57,8 @@ export async function createOrder(
     const product = products.find((p) => p.id === i.product_id);
     if (!product) throw httpError(400, 'One of the items is no longer available');
     if (!manual) {
+      // Hidden after the customer put it in their bag.
+      if (product.listed === false) throw httpError(400, `"${product.name}" is no longer available`);
       const soldOutSizes = product.sold_out_sizes ?? [];
       const sizes = product.sizes ?? [];
       const everySizeOut = sizes.length > 0 && sizes.every((s) => soldOutSizes.includes(s));
