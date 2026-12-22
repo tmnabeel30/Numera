@@ -8,6 +8,16 @@ struct JobProgress: Identifiable, Equatable {
     var error: String?
 }
 
+/// Colour check of one AI photo against the owner's own photo.
+struct ColourCheck {
+    enum Verdict { case working, matched, mayDiffer, unchecked }
+    var verdict: Verdict
+    /// The colour-matched photo, when it was changed. Uploaded only if the owner picks it.
+    var image: UIImage?
+    var jpeg: Data?
+    var uploadedURL: String?
+}
+
 struct ResultsView: View {
     let jobIDs: [String]
 
@@ -23,6 +33,8 @@ struct ResultsView: View {
     @State private var pollError: String?
     @State private var startedAt = Date()
     @State private var actionError: String?
+    @State private var colours: [String: ColourCheck] = [:]   // by the AI photo's URL
+    @State private var isUploading = false
 
     private static let maxPhotos = 6
     private static let maxJobFailures = 5
@@ -30,6 +42,8 @@ struct ResultsView: View {
 
     private var finishedCount: Int { jobs.filter { $0.status == .completed }.count }
     private var allDone: Bool { !jobs.isEmpty && jobs.allSatisfy { $0.status.isTerminal } }
+    private var isMatchingSelected: Bool { selected.contains { colours[$0] == nil || colours[$0]?.verdict == .working } }
+    private var someMayDiffer: Bool { colours.values.contains { $0.verdict == .mayDiffer || $0.verdict == .unchecked } }
     private var allFailed: Bool { allDone && finishedCount == 0 }
 
     var body: some View {
@@ -40,9 +54,16 @@ struct ResultsView: View {
                 LazyVGrid(columns: columns, spacing: 12) {
                     ForEach(jobs) { job in
                         JobTile(job: job,
+                                colour: job.imageURL.flatMap { colours[$0] },
                                 selectionIndex: job.imageURL.flatMap { selected.firstIndex(of: $0) },
                                 onTap: { toggle(job) })
                     }
+                }
+
+                if allDone && someMayDiffer {
+                    Text("Where it says the colour may differ, compare it with your own photo before publishing. A True photo always keeps the exact colours.")
+                        .font(.footnote)
+                        .foregroundStyle(Color.numeraEmerald.opacity(0.75))
                 }
 
                 if let pollError {
@@ -91,11 +112,17 @@ struct ResultsView: View {
         VStack(spacing: 12) {
             if !selected.isEmpty {
                 Button {
-                    flow.path.append(.publish(imageURLs: selected))
+                    Task { await continueWithSelected() }
                 } label: {
-                    Text(selected.count == 1 ? "Continue with 1 photo" : "Continue with \(selected.count) photos")
+                    HStack(spacing: 8) {
+                        if isUploading || isMatchingSelected { ProgressView().tint(.numeraIvory) }
+                        Text(isUploading ? "Saving photos..."
+                             : isMatchingSelected ? "Matching colours..."
+                             : selected.count == 1 ? "Continue with 1 photo" : "Continue with \(selected.count) photos")
+                    }
                 }
                 .buttonStyle(NumeraPrimaryButtonStyle())
+                .disabled(isUploading || isMatchingSelected)
             }
 
             if pollError != nil && !isPolling && !allDone {
@@ -146,6 +173,63 @@ struct ResultsView: View {
             }
         }
         .padding(.top, 4)
+    }
+
+    // MARK: Colour
+
+    /// Checks one finished AI photo against the owner's photos and corrects its garment colours.
+    private func matchColour(_ urlString: String) async {
+        guard colours[urlString] == nil else { return }
+        colours[urlString] = ColourCheck(verdict: .working)
+        let references = flow.jpegs
+        guard !references.isEmpty, let generated = await Self.download(urlString) else {
+            colours[urlString] = ColourCheck(verdict: .unchecked)
+            return
+        }
+        let result = await Task.detached(priority: .userInitiated) {
+            try? ColourMatch.match(generated: generated, references: references)
+        }.value
+        guard let result else {
+            colours[urlString] = ColourCheck(verdict: .unchecked)
+            return
+        }
+        let close = result.after <= ColourMatch.noticeable && result.unmatched < 0.2
+        colours[urlString] = ColourCheck(verdict: close ? .matched : .mayDiffer,
+                                         image: result.changed ? UIImage(cgImage: result.image) : nil,
+                                         jpeg: result.changed ? result.jpeg : nil)
+    }
+
+    /// The full-quality file kept beside the web copy ("abc.jpg" -> "abc.full.jpg"), else the web copy.
+    private static func download(_ urlString: String) async -> Data? {
+        guard let url = URL(string: urlString) else { return nil }
+        let full = url.deletingPathExtension().appendingPathExtension("full").appendingPathExtension(url.pathExtension)
+        for candidate in [full, url] {
+            if let (data, response) = try? await URLSession.shared.data(from: candidate),
+               (response as? HTTPURLResponse)?.statusCode == 200 { return data }
+        }
+        return nil
+    }
+
+    /// Saves the colour-matched version of each chosen photo, then opens the posting form.
+    private func continueWithSelected() async {
+        guard !isUploading else { return }
+        isUploading = true
+        actionError = nil
+        defer { isUploading = false }
+        var urls: [String] = []
+        for original in selected {
+            guard let check = colours[original], let jpeg = check.jpeg else { urls.append(original); continue }
+            if let done = check.uploadedURL { urls.append(done); continue }
+            do {
+                let saved = try await api.upload(jpeg: jpeg)
+                colours[original]?.uploadedURL = saved
+                urls.append(saved)
+            } catch {
+                actionError = "Couldn't save the colour-matched photo: \(error.localizedDescription)"
+                return
+            }
+        }
+        flow.path.append(.publish(imageURLs: urls))
     }
 
     // MARK: Selection
@@ -203,6 +287,9 @@ struct ResultsView: View {
                             $0.imageURL = result.imageURL
                             $0.error = result.status == .failed ? (result.error ?? "The AI couldn't make this photo.") : nil
                         }
+                    }
+                    if result.status == .completed, let url = result.imageURL, !url.isEmpty {
+                        Task { await matchColour(url) }
                     }
                     // Auto-select the first finished photo as the cover.
                     if result.status == .completed, let url = result.imageURL, !url.isEmpty, selected.isEmpty {
@@ -270,6 +357,7 @@ struct ResultsView: View {
 
 private struct JobTile: View {
     let job: JobProgress
+    let colour: ColourCheck?
     let selectionIndex: Int?
     let onTap: () -> Void
 
@@ -279,6 +367,7 @@ private struct JobTile: View {
                 content
                     .frame(maxWidth: .infinity)
                     .aspectRatio(3.0 / 4.0, contentMode: .fit)
+                    .overlay(alignment: .bottom) { colourLabel }
                     .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
                     .overlay(
                         RoundedRectangle(cornerRadius: 16, style: .continuous)
@@ -302,10 +391,32 @@ private struct JobTile: View {
     }
 
     @ViewBuilder
+    private var colourLabel: some View {
+        if let colour, job.status == .completed {
+            let (icon, text): (String, String) = switch colour.verdict {
+            case .working: ("paintpalette", "Matching colour...")
+            case .matched: ("checkmark.circle.fill", "Colour matched")
+            case .mayDiffer: ("exclamationmark.circle.fill", "Colour may differ")
+            case .unchecked: ("questionmark.circle.fill", "Colour not checked")
+            }
+            Label(text, systemImage: icon)
+                .font(.caption2.weight(.semibold))
+                .foregroundStyle(Color.numeraIvory)
+                .padding(.horizontal, 10)
+                .padding(.vertical, 5)
+                .background(Capsule().fill(colour.verdict == .mayDiffer || colour.verdict == .unchecked
+                                           ? Color.orange : Color.numeraEmerald.opacity(0.9)))
+                .padding(8)
+        }
+    }
+
+    @ViewBuilder
     private var content: some View {
         switch job.status {
         case .completed:
-            if let urlString = job.imageURL, let url = URL(string: urlString) {
+            if let matched = colour?.image {
+                Image(uiImage: matched).resizable().scaledToFill()
+            } else if let urlString = job.imageURL, let url = URL(string: urlString) {
                 AsyncImage(url: url, transaction: Transaction(animation: .easeInOut)) { phase in
                     switch phase {
                     case .success(let image):

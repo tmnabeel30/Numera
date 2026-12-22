@@ -163,10 +163,11 @@ export function buildStudioPrompt(category: StudioCategory, scene: StudioScene =
     'PATTERN FIDELITY matters most: the print, embroidery and motifs must be copied exactly, with the same motif shapes, the same size and spacing of the repeat, the same direction and the same colours, in the same places on the garment (yoke, sleeves, hem, border, dupatta edge). Never replace the print with a different, simpler or generic pattern, never add a print to a plain area, and keep plain areas plain.',
     `Dress the garment on a NEW, AI-generated adult South Asian female model (mid-twenties to mid-thirties), modest and elegant, with a natural, confident, graceful pose and a soft, pleasant expression. ${g.styling}`,
     'IMPORTANT: Do NOT copy the face, identity, body, skin, hair or any distinguishing features of any person who appears in the reference photo. Use the reference ONLY for the garment. The model must be a completely different, fictional person.',
-    'Ignore everything in the reference that is not the garment: hangers, mannequins, clothes pegs, tags, hands, room clutter, poor lighting and colour casts.',
+    'Ignore everything in the reference that is not the garment: hangers, mannequins, clothes pegs, tags, hands and room clutter.',
+    'COLOUR must match the reference: every part of the garment keeps exactly the hue, depth and brightness it has in the reference photo. Do not correct, warm up, cool down, brighten or enrich the garment colours, and do not let the light of the setting (sunlight, lanterns, fairy lights) tint the garment; light it with soft neutral light.',
     'Framing: vertical full-length or three-quarter shot that shows the WHOLE garment from neckline to hem, centred, with a little space around the model; nothing important cropped.',
     SCENE_WORDING[scene],
-    'Style: photorealistic high-end fashion e-commerce photography, sharp focus on fabric texture and embroidery detail, accurate true-to-life colours, flattering soft light, 85mm lens look, shallow depth of field on the background only.',
+    'Style: photorealistic high-end fashion e-commerce photography, sharp focus on fabric texture and embroidery detail, garment colours exactly as in the reference photo, flattering soft light, 85mm lens look, shallow depth of field on the background only.',
     'A single photograph of a single model. No text, no logos, no watermarks, no borders, no collage or split panels.',
   ].join('\n\n');
 }
