@@ -1,4 +1,5 @@
-import { Product } from '../types';
+import type { Product } from '../types';
+import { parseSpecs } from './specs.js';
 
 /**
  * A product's full photo gallery, tolerating rows created before the
@@ -53,4 +54,17 @@ export function stockLeft(p: Product, size?: string | null): number | null {
   const key = sizesOf(p).length > 0 ? size : '_';
   if (!key || p.stock[key] === undefined) return null;
   return Number(p.stock[key]);
+}
+
+export const pieceTitle = (p: Product, type: string) => `${p.name} | ${type} in Delhi | Numera`;
+
+/** One line about a piece, for search results and shared links. */
+export function pieceDescription(p: Product, type: string): string {
+  let facts = '';
+  for (const r of parseSpecs(p.description).rows) {
+    const next = `${facts ? `${facts}. ` : ''}${r.label}: ${r.value}`;
+    if (next.length > 110) break;
+    facts = next;
+  }
+  return `${p.name}, ₹${Number(p.price).toLocaleString('en-IN')}. ${facts || type}. Pay online or on delivery, with free delivery in Delhi.`;
 }

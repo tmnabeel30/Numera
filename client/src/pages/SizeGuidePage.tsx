@@ -1,4 +1,5 @@
 import { usePageMeta } from '../lib/meta';
+import { PAGES } from '../lib/pages';
 import { trackWhatsApp } from '../lib/track';
 import { waLink } from '../lib/whatsapp';
 import Crumbs from '../components/Crumbs';
@@ -10,10 +11,7 @@ const MSG =
   'Assalamu alaikum! Can you help me with my size?\n\nPiece: \nHeight: \nBust: \nWaist: \nHips: ';
 
 export default function SizeGuidePage() {
-  usePageMeta(
-    'Size guide: abayas and Pakistani suits | Numera, Delhi',
-    'How to choose your abaya size (52 to 60) and suit size (S to XXL), and how to measure yourself at home.',
-  );
+  usePageMeta(PAGES.sizeGuide.title, PAGES.sizeGuide.description);
   return (
     <Page className="wrap plain-main prose">
       <Crumbs items={[{ label: 'Size guide' }]} />

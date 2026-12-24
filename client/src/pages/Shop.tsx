@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link, useLocation, useSearchParams } from 'react-router-dom';
 import { categoryBySlug, shownTypes } from '../lib/catalog';
 import { usePageMeta } from '../lib/meta';
+import { PAGES } from '../lib/pages';
 import { trackWhatsApp } from '../lib/track';
 import { useCatalog } from '../lib/useCatalog';
 import { applyFilters, COLOURS, coloursOf, PRICES, Sort, SORTS, sortProducts } from '../lib/filters';
@@ -57,9 +58,8 @@ export default function Shop() {
 
   const heading = filters.q ? `Results for “${filters.q}”` : current?.heading ?? 'Everything in the shop';
   usePageMeta(
-    current?.title ?? (filters.q ? `${filters.q} | Search | Numera` : 'Shop Pakistani Suits, Ghararas & Abayas Online | Numera, Delhi'),
-    current?.description ??
-      'Shop every piece in store at Numera, Batla House: Pakistani suits, ghararas, shararas, abayas and more. Pay online or on delivery, with free delivery in Delhi.',
+    current?.title ?? (filters.q ? `${filters.q} | Search | Numera` : PAGES.shop.title),
+    current?.description ?? PAGES.shop.description,
     undefined,
     Boolean(filters.q),
   );

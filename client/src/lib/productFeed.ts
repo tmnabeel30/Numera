@@ -105,6 +105,9 @@ async function loadProducts(): Promise<Product[]> {
 
 /** One piece: from the saved catalogue if it is there, else from whichever source answers first. */
 export function cachedProduct(id: string): Product | null {
+  // A shared link arrives with its piece already in the page (see api/piece.ts).
+  const sent = (window as Window & { __piece?: Product }).__piece;
+  if (sent?.id === id) return sent;
   return cachedProducts()?.find((p) => p.id === id) ?? null;
 }
 

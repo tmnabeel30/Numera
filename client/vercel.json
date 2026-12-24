@@ -5,10 +5,14 @@
   "rewrites": [
     {
       "source": "/sitemap.xml",
-      "destination": "https://numera-w3lb.onrender.com/sitemap.xml"
+      "destination": "/api/sitemap"
     },
     {
-      "source": "/(.*)",
+      "source": "/p/:id",
+      "destination": "/api/piece?id=:id"
+    },
+    {
+      "source": "/((?!api/).*)",
       "destination": "/index.html"
     }
   ],

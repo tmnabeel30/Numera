@@ -1,5 +1,7 @@
 import { defineConfig, loadEnv } from 'vite';
 import react from '@vitejs/plugin-react';
+import { CATEGORIES } from './src/lib/catalog';
+import { PAGES, withHead } from './src/lib/pages';
 
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, '.', '');
@@ -33,6 +35,26 @@ export default defineConfig(({ mode }) => {
                 .replace('<meta property="og:url" content="/" />', `<meta property="og:url" content="${siteUrl}/" />`)
                 .replace('content="/og-cover.png"', `content="${siteUrl}/og-cover.png"`)
             : html,
+      },
+      {
+        // Each category and help page gets its own HTML file, so its title and
+        // description are there before any script runs.
+        name: 'numera-pages',
+        apply: 'build',
+        enforce: 'post',
+        generateBundle(_options, bundle) {
+          const index = bundle['index.html'];
+          if (!index || index.type !== 'asset') return;
+          const html = String(index.source);
+          const pages = [...CATEGORIES.map((c) => ({ path: `/${c.slug}`, title: c.title, description: c.description })), ...Object.values(PAGES)];
+          for (const p of pages) {
+            this.emitFile({
+              type: 'asset',
+              fileName: `${p.path.slice(1)}/index.html`,
+              source: withHead(html, { title: p.title, description: p.description, url: `${siteUrl}${p.path}` }),
+            });
+          }
+        },
       },
     ],
     server: { port: 5173 },

@@ -1,4 +1,5 @@
-import { useEffect } from 'react';
+import { usePageMeta } from '../lib/meta';
+import { PAGES } from '../lib/pages';
 import { Link } from 'react-router-dom';
 import { config } from '../config';
 import { waLink, GENERAL_MSG } from '../lib/whatsapp';
@@ -13,13 +14,7 @@ const UPDATED = '25 December 2026';
 export default function Policies() {
   const phone = `+${config.whatsappNumber.replace(/^(\d{2})(\d{5})(\d{5})$/, '$1 $2 $3')}`;
 
-  useEffect(() => {
-    const prev = document.title;
-    document.title = 'Returns, shipping & policies - Numera';
-    return () => {
-      document.title = prev;
-    };
-  }, []);
+  usePageMeta(PAGES.policies.title, PAGES.policies.description);
 
   return (
     <Page className="wrap checkout-wrap policy-wrap">

@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import { config } from '../config';
 import { usePageMeta } from '../lib/meta';
+import { PAGES } from '../lib/pages';
 import { trackWhatsApp } from '../lib/track';
 import { VIDEO_CALL_MSG, waLink } from '../lib/whatsapp';
 import Crumbs from '../components/Crumbs';
@@ -8,10 +9,7 @@ import Page from '../components/Page';
 import WaIcon from '../components/WaIcon';
 
 export default function About() {
-  usePageMeta(
-    'About Numera | Boutique in Batla House, Jamia Nagar, Delhi',
-    'Numera is a boutique in Sultanate Plaza, Batla House, New Delhi, selling Pakistani suits, ghararas, lehengas and abayas in store and online.',
-  );
+  usePageMeta(PAGES.about.title, PAGES.about.description);
   return (
     <Page className="wrap plain-main prose">
       <Crumbs items={[{ label: 'About' }]} />

@@ -6,7 +6,7 @@ import { usePageMeta } from '../lib/meta';
 import { trackViewItem, trackAddToCart, trackWhatsApp } from '../lib/track';
 import { cachedProduct, fetchProduct } from '../lib/productFeed';
 import { waLink, productMsg, soldOutMsg } from '../lib/whatsapp';
-import { galleryOf, sizesOf, onSale, sizeOut, lineOut, percentOff, stockLeft } from '../lib/product';
+import { galleryOf, sizesOf, onSale, sizeOut, lineOut, percentOff, stockLeft, pieceTitle, pieceDescription } from '../lib/product';
 import { relatedTo } from '../lib/filters';
 import { parseSpecs } from '../lib/specs';
 import { recentIds, rememberViewed } from '../lib/recent';
@@ -84,10 +84,8 @@ function ProductView({ id }: { id: string }) {
   const price = product ? `₹${Number(product.price).toLocaleString('en-IN')}` : '';
 
   usePageMeta(
-    product ? `${product.name} | ${categoryLabel(product.category)} in Delhi | Numera` : 'Numera',
-    product
-      ? `${product.name}, ${price}. ${specs.rows.map((r) => `${r.label}: ${r.value}`).join('. ').slice(0, 110) || categoryLabel(product.category)}. Pay online or on delivery, with free delivery in Delhi.`
-      : 'Numera, Batla House, Delhi',
+    product ? pieceTitle(product, categoryLabel(product.category)) : 'Numera',
+    product ? pieceDescription(product, categoryLabel(product.category)) : 'Numera, Batla House, Delhi',
     photos[0],
     missing && !product,
   );

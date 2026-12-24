@@ -21,8 +21,7 @@ async function copyText(text: string): Promise<void> {
 
 export default function ShareButton({ product }: { product: Product }) {
   const toast = useToast();
-  // The server's /s/:id page carries the OG tags, then redirects to the storefront.
-  const url = `${config.apiUrl.replace(/\/api$/, '')}/s/${product.id}`;
+  const url = `${config.siteUrl || window.location.origin}/p/${product.id}`;
 
   async function share() {
     const text = `${product.name} — ₹${Number(product.price).toLocaleString('en-IN')}`;

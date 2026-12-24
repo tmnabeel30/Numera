@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
 import { usePageMeta } from '../lib/meta';
+import { PAGES } from '../lib/pages';
 import { trackWhatsApp } from '../lib/track';
 import { GENERAL_MSG, waLink } from '../lib/whatsapp';
 import Crumbs from '../components/Crumbs';
@@ -91,10 +92,7 @@ const GROUPS: { title: string; items: QA[] }[] = [
 ];
 
 export default function Faq() {
-  usePageMeta(
-    'Questions and answers: ordering, delivery, sizes, returns | Numera',
-    'How to order from Numera, how to pay, delivery times in Delhi, India and abroad, sizes and returns.',
-  );
+  usePageMeta(PAGES.faq.title, PAGES.faq.description);
   return (
     <Page className="wrap plain-main prose">
       <JsonLd
