@@ -9,6 +9,7 @@ import {
   Product,
   ProductInput,
   Profile,
+  OwnerReview,
   PublicOrder,
   ReturnReason,
 } from '../types';
@@ -96,6 +97,42 @@ export const api = {
 
   async orderStatus(id: string): Promise<PublicOrder> {
     return handle(await fetch(`${config.apiUrl}/orders/${id}/status`)) as Promise<PublicOrder>;
+  },
+
+  async trackOrder(code: string, phone: string): Promise<{ id: string }> {
+    return handle(
+      await fetch(`${config.apiUrl}/orders/track`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ code, phone }),
+      }),
+    ) as Promise<{ id: string }>;
+  },
+
+  async addReview(orderId: string, review: { product_id: string; rating: number; body: string }): Promise<void> {
+    await handle(
+      await fetch(`${config.apiUrl}/orders/${orderId}/reviews`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(review),
+      }),
+    );
+  },
+
+  async listReviews(): Promise<OwnerReview[]> {
+    return handle(
+      await fetch(`${config.apiUrl}/reviews`, { headers: { ...(await authHeader()) } }),
+    ) as Promise<OwnerReview[]>;
+  },
+
+  async setReviewStatus(id: string, status: OwnerReview['status']): Promise<OwnerReview> {
+    return handle(
+      await fetch(`${config.apiUrl}/reviews/${id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json', ...(await authHeader()) },
+        body: JSON.stringify({ status }),
+      }),
+    ) as Promise<OwnerReview>;
   },
 
   /** Start or retry the online payment; checkout is null when it is already paid. */

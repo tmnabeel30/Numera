@@ -32,6 +32,7 @@ export default function SiteFooter({ floating = true }: { floating?: boolean }) 
           </nav>
           <nav aria-label="Help">
             <h2>Help</h2>
+            <Link to="/track">Track your order</Link>
             <Link to="/account">My account and orders</Link>
             <Link to="/size-guide">Size guide</Link>
             <Link to="/faq">Questions and answers</Link>

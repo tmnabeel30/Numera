@@ -10,6 +10,7 @@ import { galleryOf, sizesOf, onSale, sizeOut, lineOut, percentOff, stockLeft, pi
 import { relatedTo } from '../lib/filters';
 import { parseSpecs } from '../lib/specs';
 import { recentIds, rememberViewed } from '../lib/recent';
+import { averageOf, useReviews } from '../lib/reviews';
 import { useCatalog } from '../lib/useCatalog';
 import { useCart, maxFor } from '../lib/cart';
 import Page from '../components/Page';
@@ -19,6 +20,8 @@ import HeartButton from '../components/HeartButton';
 import ImageLightbox from '../components/ImageLightbox';
 import JsonLd from '../components/JsonLd';
 import PinCheck from '../components/PinCheck';
+import ReviewCard from '../components/ReviewCard';
+import Stars from '../components/Stars';
 import ProductRow from '../components/ProductRow';
 import ShareButton from '../components/ShareButton';
 import { AbayaSizes, SuitSizes } from '../components/SizeGuide';
@@ -33,6 +36,7 @@ export default function ProductPage() {
 function ProductView({ id }: { id: string }) {
   const { items, add, openCart } = useCart();
   const { products } = useCatalog();
+  const reviews = useReviews(id);
   const navigate = useNavigate();
   // A piece already in the saved catalogue shows at once; fresh data follows.
   const [product, setProduct] = useState<Product | null>(() => cachedProduct(id));
@@ -172,6 +176,18 @@ function ProductView({ id }: { id: string }) {
           category: categoryLabel(p.category),
           description: p.description || p.name,
           ...(photos.length > 0 ? { image: photos } : {}),
+          ...(reviews.length > 0
+            ? {
+                aggregateRating: { '@type': 'AggregateRating', ratingValue: averageOf(reviews), reviewCount: reviews.length },
+                review: reviews.slice(0, 5).map((r) => ({
+                  '@type': 'Review',
+                  author: { '@type': 'Person', name: r.name },
+                  datePublished: r.created_at.slice(0, 10),
+                  reviewRating: { '@type': 'Rating', ratingValue: r.rating },
+                  reviewBody: r.body,
+                })),
+              }
+            : {}),
           offers: {
             '@type': 'Offer',
             url: `${window.location.origin}/p/${p.id}`,
@@ -223,6 +239,11 @@ function ProductView({ id }: { id: string }) {
 
           <div className="product-buy">
             <h1>{p.name}</h1>
+            {reviews.length > 0 && (
+              <a className="rating-line" href="#reviews">
+                <Stars value={averageOf(reviews)} /> {averageOf(reviews)} · {reviews.length} {reviews.length === 1 ? 'review' : 'reviews'}
+              </a>
+            )}
             <p className="product-price">
               <b>{price}</b>
               {onSale(p) && (
@@ -373,6 +394,17 @@ function ProductView({ id }: { id: string }) {
           </div>
         </div>
       </div>
+
+      {reviews.length > 0 && (
+        <section className="wrap reviews" id="reviews">
+          <h2 className="section-title">Reviews from buyers</h2>
+          <div className="review-grid">
+            {reviews.map((r) => (
+              <ReviewCard key={r.id} review={r} />
+            ))}
+          </div>
+        </section>
+      )}
 
       <ProductRow title="You may also like" products={relatedTo(p, products)} />
       {viewed.length > 0 && <ProductRow title="You looked at" products={viewed} />}

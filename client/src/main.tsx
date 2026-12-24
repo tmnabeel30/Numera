@@ -26,6 +26,7 @@ const Admin = lazy(() => import('./pages/Admin'));
 const OrderPage = lazy(() => import('./pages/OrderPage'));
 const Policies = lazy(() => import('./pages/Policies'));
 const Wishlist = lazy(() => import('./pages/Wishlist'));
+const Track = lazy(() => import('./pages/Track'));
 const Faq = lazy(() => import('./pages/Faq'));
 const About = lazy(() => import('./pages/About'));
 const SizeGuidePage = lazy(() => import('./pages/SizeGuidePage'));
@@ -59,6 +60,7 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
                 <Route key={c.slug} path={`/${c.slug}`} element={<Shop />} />
               ))}
               <Route path="/wishlist" element={<Wishlist />} />
+              <Route path="/track" element={<Track />} />
               <Route path="/faq" element={<Faq />} />
               <Route path="/about" element={<About />} />
               <Route path="/size-guide" element={<SizeGuidePage />} />

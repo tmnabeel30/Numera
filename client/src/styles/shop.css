@@ -472,3 +472,25 @@
 .checkout-panel input, .checkout-panel textarea { font-weight: 400; }
 .checkout-panel form select:focus { outline: 2px solid var(--gold); outline-offset: 1px; }
 [id="visit"], [id="lookbook"], [id="collection"], [id="occasions"] { scroll-margin-top: 90px; }
+
+/* ---------- Reviews ---------- */
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.stars { color: var(--gold-text); letter-spacing: 2px; }
+.stars i { color: var(--line); font-style: normal; }
+.rating-line { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; font-size: 0.92rem; color: inherit; }
+.reviews { padding-block: 40px; scroll-margin-top: 90px; }
+.review-grid { display: grid; gap: 14px; margin-top: 18px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); }
+.review { display: grid; gap: 8px; align-content: start; padding: 18px; border: 1px solid var(--line); border-radius: 16px; background: var(--white); }
+.review p { margin: 0; white-space: pre-line; overflow-wrap: anywhere; }
+.review small { opacity: 0.75; }
+.panel .review { margin-top: 14px; }
+.order-reviews { margin-top: 26px; padding-top: 22px; border-top: 1px solid var(--line); }
+.review-form { margin-top: 14px; }
+.review-form fieldset { border: 0; padding: 0; margin: 0; }
+.review-form legend { font-weight: 800; padding: 0; }
+.star-pick { display: flex; align-items: center; margin: 6px 0 14px -8px; }
+.star-pick label { position: relative; display: grid; place-items: center; width: 46px; height: 46px; margin: 0; font-size: 1.9rem; line-height: 1; color: var(--line); cursor: pointer; }
+.star-pick label.is-on { color: var(--gold); }
+.star-pick input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.star-pick label:has(input:focus-visible) { outline: 2px solid var(--gold); border-radius: 10px; }
+.star-pick em { margin-inline-start: 8px; font-style: normal; font-size: 0.95rem; }

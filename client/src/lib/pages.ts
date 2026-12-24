@@ -22,6 +22,11 @@ export const PAGES = {
     title: 'Size guide: abayas and Pakistani suits | Numera, Delhi',
     description: 'How to choose your abaya size (52 to 60) and suit size (S to XXL), and how to measure yourself at home.',
   },
+  track: {
+    path: '/track',
+    title: 'Track your order | Numera, Delhi',
+    description: 'See where your Numera order is with your order number and mobile number. No account needed.',
+  },
   policies: {
     path: '/policies',
     title: 'Returns, shipping & policies | Numera',

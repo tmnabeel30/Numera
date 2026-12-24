@@ -352,6 +352,21 @@ function samePhone(stored: string, given: string): boolean {
   return a.length >= 7 && (a === b || (b.length >= 10 && a.endsWith(b)));
 }
 
+/** The order whose number (first 8 characters of its id) and phone both match. */
+export async function findOrderId(code: string, phone: string): Promise<string> {
+  const { data, error } = await supabase
+    .from('orders')
+    .select('id, phone')
+    .gte('id', `${code}-0000-0000-0000-000000000000`)
+    .lte('id', `${code}-ffff-ffff-ffff-ffffffffffff`)
+    .limit(5);
+  if (error) throw error;
+  const match = (data ?? []).find((o) => samePhone(o.phone as string, phone));
+  // One answer for both mistakes, so a stranger learns nothing about real order numbers.
+  if (!match) throw httpError(404, 'We could not find an order with that number and mobile. Please check both.');
+  return match.id as string;
+}
+
 export async function requestReturn(
   orderId: string,
   who: { userId?: string; phone?: string },

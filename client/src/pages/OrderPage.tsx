@@ -7,6 +7,7 @@ import { openCheckout, PaymentCancelled } from '../lib/razorpay';
 import { waLink } from '../lib/whatsapp';
 import { inr, paymentLine, RETURN_REASON_LABELS, RETURN_STATUS_LABELS } from '../lib/orderInfo';
 import { countryName } from '../lib/countries';
+import ReviewForm from '../components/ReviewForm';
 import WaIcon from '../components/WaIcon';
 import Page from '../components/Page';
 
@@ -112,6 +113,11 @@ export default function OrderPage() {
   }
 
   const info = order ? STATUS_COPY[order.status] : null;
+  // One review per piece, however many sizes of it were ordered.
+  const toReview =
+    order?.status === 'delivered' && order.reviewed
+      ? order.items.filter((i, at, all) => !order.reviewed!.includes(i.product_id) && all.findIndex((x) => x.product_id === i.product_id) === at)
+      : [];
   const unpaidOnline =
     order?.payment_method === 'online' &&
     order.payment_status !== 'paid' &&
@@ -180,6 +186,15 @@ export default function OrderPage() {
                     </button>
                   )}
                 </div>
+              )}
+
+              {toReview.length > 0 && !showReturn && (
+                <section className="order-reviews" id="review">
+                  <h2>How was it?</h2>
+                  {toReview.map((i) => (
+                    <ReviewForm key={i.product_id} orderId={order.id} item={i} />
+                  ))}
+                </section>
               )}
 
               {order.return_eligible && !showReturn && (

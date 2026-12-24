@@ -47,6 +47,8 @@ export function soldOutMsg(p: Product): string {
   return `Assalamu alaikum! I liked "${p.name}" on the Numera website but it shows sold out. Do you have anything similar?`;
 }
 
+const orderLink = (order: Order) => `${config.siteUrl || window.location.origin}/order/${order.id}`;
+
 /** Short, human-friendly order reference shown to customers and the owner. */
 export function orderCode(order: Order): string {
   return order.id.slice(0, 8).toUpperCase();
@@ -61,13 +63,15 @@ export function statusMsg(order: Order, status: 'confirmed' | 'delivered'): stri
       `Your Numera order #${code} (₹${Number(order.total).toLocaleString('en-IN')}) is confirmed. ` +
       (order.payment_status === 'paid'
         ? 'It is paid - we will deliver it to you soon. Shukriya!'
-        : 'We will hand deliver it to you soon — pay on delivery. Shukriya!')
+        : 'We will deliver it to you soon, and you pay on delivery. Shukriya!') +
+      `\n\nTrack it here: ${orderLink(order)}`
     );
   }
   return (
     `Assalamu alaikum ${order.customer_name}! ` +
     `Your Numera order #${code} has been delivered. ` +
-    'We hope you love it — shukriya for shopping with Numera!'
+    'We hope you love it. Shukriya for shopping with Numera!\n\n' +
+    `Tell others how it is: ${orderLink(order)}`
   );
 }
 
@@ -83,6 +87,6 @@ export function orderMsg(order: Order): string {
     `💰 Total: ₹${Number(order.total).toLocaleString('en-IN')} ${order.payment_status === 'paid' ? '(paid online)' : '(pay on delivery)'}\n\n` +
     `📍 ${order.address}\n` +
     `— ${order.customer_name}\n\n` +
-    `Track it here: ${config.siteUrl || window.location.origin}/order/${order.id}`
+    `Track it here: ${orderLink(order)}`
   );
 }

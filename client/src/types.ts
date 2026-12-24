@@ -100,7 +100,25 @@ export type PublicOrder = Pick<
   | 'id' | 'created_at' | 'customer_name' | 'items' | 'total' | 'shipping' | 'country' | 'status'
   | 'payment_method' | 'payment_status' | 'delivered_at' | 'return_status' | 'return_reason'
   | 'refunded_at' | 'return_eligible'
->;
+> & {
+  /** Pieces of this order already reviewed. */
+  reviewed?: string[];
+};
+
+/** A published review, as the website reads it. */
+export interface Review {
+  id: string;
+  created_at: string;
+  product_id: string;
+  name: string;
+  rating: number;
+  body: string;
+}
+
+export interface OwnerReview extends Review {
+  order_id: string;
+  status: 'pending' | 'published' | 'hidden';
+}
 
 /** Razorpay Checkout options from the API. */
 export interface CheckoutPayload {

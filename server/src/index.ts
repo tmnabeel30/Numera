@@ -6,6 +6,7 @@ import { orderRoutes } from './routes/orderRoutes';
 import { profileRoutes } from './routes/profileRoutes';
 import { uploadRoutes } from './routes/uploadRoutes';
 import { pushRoutes } from './routes/pushRoutes';
+import { reviewRoutes } from './routes/reviewRoutes';
 import { shareRoutes } from './routes/shareRoutes';
 import { studioRoutes } from './routes/studioRoutes';
 import { errorHandler } from './middleware/errorHandler';
@@ -54,12 +55,13 @@ app.post('/api/seed', requireOwner, async (_req, res, next) => {
 
 app.use('/api/products', productRoutes);
 app.use('/api/orders', orderRoutes);
+app.use('/api/reviews', reviewRoutes);
 app.use('/api/profile', profileRoutes);
 app.use('/api/upload', uploadRoutes);
 app.use('/api/push', pushRoutes);
 app.use('/api/studio', studioRoutes);
 
-// App-level: /s/:id share pages and /sitemap.xml live at the root.
+// App-level: /s/:id share pages live at the root.
 app.use(shareRoutes);
 
 app.use(errorHandler);

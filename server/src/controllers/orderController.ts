@@ -1,5 +1,6 @@
 import { Request, Response, NextFunction } from 'express';
 import * as service from '../services/orderService';
+import { reviewedPieces } from '../services/reviewService';
 import { isRazorpayEnabled, isValidWebhookSignature } from '../services/razorpayService';
 import { httpError } from '../middleware/errorHandler';
 import { UserRequest } from '../middleware/requireUser';
@@ -116,7 +117,21 @@ export async function createManual(req: Request, res: Response, next: NextFuncti
 export async function status(req: Request, res: Response, next: NextFunction): Promise<void> {
   try {
     const order = await service.syncPayment(await service.getOrder(req.params.id));
-    res.json(service.publicView(order));
+    const reviewed = order.status === 'delivered' ? await reviewedPieces(order.id) : [];
+    res.json({ ...service.publicView(order), reviewed });
+  } catch (err) {
+    next(err);
+  }
+}
+
+/** Order number + the phone it was placed with → the order's own link. */
+export async function track(req: Request, res: Response, next: NextFunction): Promise<void> {
+  try {
+    const code = String(req.body?.code ?? '').replace(/[^0-9a-f]/gi, '').toLowerCase();
+    const phone = String(req.body?.phone ?? '');
+    if (code.length !== 8) throw httpError(400, 'The order number has 8 letters and digits, like 1A2B3C4D.');
+    if (phone.replace(/[^\d]/g, '').length < 8) throw httpError(400, 'Please enter the mobile number you ordered with.');
+    res.json({ id: await service.findOrderId(code, phone) });
   } catch (err) {
     next(err);
   }

@@ -82,8 +82,8 @@ export default function Account() {
             <h2>Ordered without an account?</h2>
             {guestOrders.length === 0 ? (
               <p className="hint">
-                Orders placed on this phone or computer show up here. Ordered somewhere else? Open the link from
-                your order confirmation, or message us with your name and number.
+                Orders placed on this phone or computer show up here. Ordered somewhere else?{' '}
+                <Link to="/track">Find it with your order number</Link>.
               </p>
             ) : (
               <div className="account-orders">

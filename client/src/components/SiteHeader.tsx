@@ -167,6 +167,7 @@ export default function SiteHeader({ ribbon = false }: { ribbon?: boolean }) {
             <nav className="menu-links is-small" aria-label="Help">
               <button onClick={account}>{session ? 'My account and orders' : 'Log in or create account'}</button>
               <Link to="/wishlist">Wishlist</Link>
+              <Link to="/track">Track your order</Link>
               <Link to="/size-guide">Size guide</Link>
               <Link to="/faq">Questions and answers</Link>
               <Link to="/about">About Numera</Link>

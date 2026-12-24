@@ -64,17 +64,17 @@ async function json<T>(res: Response): Promise<T> {
 
 const hasSupabase = Boolean(config.supabaseUrl && config.supabaseAnonKey);
 
-function fromSupabase(query: string): Promise<Product[]> {
-  if (!hasSupabase) return Promise.reject(new Error('Supabase not configured'));
-  return fetch(`${config.supabaseUrl}/rest/v1/products?${query}`, {
+/** Rows the public read-only key may see. */
+export async function readTable<T>(table: string, query: string): Promise<T[]> {
+  if (!hasSupabase) throw new Error('Supabase not configured');
+  const rows = await fetch(`${config.supabaseUrl}/rest/v1/${table}?${query}`, {
     headers: { apikey: config.supabaseAnonKey, Authorization: `Bearer ${config.supabaseAnonKey}` },
-  })
-    .then((r) => json<Product[]>(r))
-    .then((rows) => {
-      if (!Array.isArray(rows)) throw new Error('Unexpected catalogue reply');
-      return rows;
-    });
+  }).then((r) => json<T[]>(r));
+  if (!Array.isArray(rows)) throw new Error('Unexpected reply');
+  return rows;
 }
+
+const fromSupabase = (query: string) => readTable<Product>('products', query);
 
 const FRESH_MS = 60_000;
 let recent: { at: number; request: Promise<Product[]> } | null = null;

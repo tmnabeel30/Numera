@@ -6,6 +6,7 @@ import { usePageMeta } from '../lib/meta';
 import { trackWhatsApp } from '../lib/track';
 import { galleryOf } from '../lib/product';
 import { sortProducts } from '../lib/filters';
+import { useReviews } from '../lib/reviews';
 import { recentIds } from '../lib/recent';
 import { LOOKS, CATEGORY_ART, HERO_ART, lookMsg } from '../lib/lookbook';
 import { useCatalog } from '../lib/useCatalog';
@@ -15,12 +16,14 @@ import Photo from '../components/Photo';
 import ProductCard from '../components/ProductCard';
 import ProductRow from '../components/ProductRow';
 import CardSkeletons from '../components/CardSkeletons';
+import ReviewCard from '../components/ReviewCard';
 import WaIcon from '../components/WaIcon';
 
 const wa = (where: string) => () => trackWhatsApp(where);
 
 export default function Home() {
   const { products, status } = useCatalog();
+  const reviews = useReviews(undefined, 6);
   usePageMeta(HOME_TITLE, HOME_DESCRIPTION);
 
   const count = (key: string) => products.filter((p) => p.category === key && !p.sold_out).length;
@@ -167,6 +170,19 @@ export default function Home() {
           </div>
         </div>
       </section>
+
+      {reviews.length > 0 && (
+        <section className="wrap reviews">
+          <h2 className="section-title">What our buyers say</h2>
+          <div className="review-grid">
+            {reviews.map((r) => (
+              <ReviewCard key={r.id} review={r}>
+                <Link to={`/p/${r.product_id}`}>See the piece</Link>
+              </ReviewCard>
+            ))}
+          </div>
+        </section>
+      )}
 
       <section className="section lookbook" id="lookbook">
         <div className="wrap">

@@ -9,9 +9,10 @@ import ProductForm from '../components/ProductForm';
 import ItemList from '../components/ItemList';
 import OrderList from '../components/OrderList';
 import ManualOrderForm from '../components/ManualOrderForm';
+import ReviewList from '../components/ReviewList';
 import PushToggle from '../components/PushToggle';
 
-type Tab = 'orders' | 'products';
+type Tab = 'orders' | 'products' | 'reviews';
 
 const BASE_TITLE = 'Numera Shop Portal';
 
@@ -165,9 +166,19 @@ export default function Admin() {
             >
               Items
             </button>
+            <button
+              role="tab"
+              aria-selected={tab === 'reviews'}
+              className={`chip${tab === 'reviews' ? ' is-active' : ''}`}
+              onClick={() => setTab('reviews')}
+            >
+              Reviews
+            </button>
           </div>
 
-          {tab === 'orders' ? (
+          {tab === 'reviews' ? (
+            <ReviewList products={products} />
+          ) : tab === 'orders' ? (
             <>
               <PushToggle />
               <div className="add-item-bar">

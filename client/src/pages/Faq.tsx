@@ -51,8 +51,8 @@ const GROUPS: { title: string; items: QA[] }[] = [
       },
       {
         q: 'Where is my order?',
-        a: 'Open the order link from your confirmation. If you ordered on this phone or computer, you will also find it under My account, even without logging in.',
-        link: { to: '/account', label: 'See my orders' },
+        a: 'Enter your order number and mobile number on the tracking page. You do not need an account.',
+        link: { to: '/track', label: 'Track your order' },
       },
     ],
   },
