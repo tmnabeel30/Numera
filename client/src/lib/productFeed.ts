@@ -1,5 +1,6 @@
 import { config } from '../config';
 import { Product } from '../types';
+import { tidyName } from './product';
 
 /**
  * How the shop reads its catalogue, so a sleeping API never leaves the page empty.
@@ -16,6 +17,7 @@ const CACHE_KEY = 'numera:catalog:v1';
 
 /** Pieces the owner hid in the app stay off the shop, whichever source answered. */
 const onShop = (p: Product) => p.listed !== false;
+const tidy = (p: Product): Product => ({ ...p, name: tidyName(p.name) });
 const CACHE_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
 
 type Cached = { at: number; products: Product[] };
@@ -74,15 +76,29 @@ function fromSupabase(query: string): Promise<Product[]> {
     });
 }
 
-/** The full catalogue, in the shop's own order. */
-export async function fetchProducts(): Promise<Product[]> {
+const FRESH_MS = 60_000;
+let recent: { at: number; request: Promise<Product[]> } | null = null;
+
+/** The full catalogue. The header, page and bag all ask at once, so one request serves them all. */
+export function fetchProducts(): Promise<Product[]> {
+  if (recent && Date.now() - recent.at < FRESH_MS) return recent.request;
+  const request = loadProducts();
+  const entry = { at: Date.now(), request };
+  recent = entry;
+  request.catch(() => {
+    if (recent === entry) recent = null;
+  });
+  return request;
+}
+
+async function loadProducts(): Promise<Product[]> {
   const viaApi = fetch(`${config.apiUrl}/products`)
     .then((r) => json<Product[]>(r))
     .then((rows) => {
       if (!Array.isArray(rows)) throw new Error('Unexpected catalogue reply');
       return rows;
     });
-  const products = (await firstOk([viaApi, fromSupabase('select=*&order=sort_order.asc')])).filter(onShop);
+  const products = (await firstOk([viaApi, fromSupabase('select=*&order=sort_order.asc')])).filter(onShop).map(tidy);
   remember(products);
   return products;
 }
@@ -100,7 +116,7 @@ export async function fetchProduct(id: string): Promise<Product> {
   });
   const product = await firstOk([viaApi, viaDb]);
   if (!onShop(product)) throw new Error('Not on the shop');
-  return product;
+  return tidy(product);
 }
 
 let woken = false;

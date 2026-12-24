@@ -34,7 +34,7 @@ export const CATEGORY_ART: Partial<Record<Category, string>> = {
   abaya: '/lookbook/abaya-black-nida.webp',
 };
 
-export const HERO_ART = '/lookbook/lehenga-red-festive.webp';
+export const HERO_ART = '/lookbook/eid-rooftop.webp';
 
 export const lookMsg = (look: Look) =>
   `Assalamu alaikum Numera! I saw the "${look.title}" look on your website. Do you have something like it? Please share photos and prices.`;

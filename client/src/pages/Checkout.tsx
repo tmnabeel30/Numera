@@ -12,6 +12,10 @@ import { openCheckout, PaymentCancelled } from '../lib/razorpay';
 import { COUNTRIES, countryName } from '../lib/countries';
 import { inr } from '../lib/orderInfo';
 import PolicyLinks from '../components/PolicyLinks';
+import { rememberPin, savedPin } from '../components/PinCheck';
+import { deliveryFor } from '../lib/delivery';
+import { rememberOrder } from '../lib/myOrders';
+import { lineOut } from '../lib/product';
 
 /** An order whose online payment has not gone through yet. */
 interface Unpaid {
@@ -20,11 +24,12 @@ interface Unpaid {
 }
 
 export default function Checkout() {
-  const { items, subtotal, clear } = useCart();
+  const { items, subtotal, hasSoldOut, clear, openCart } = useCart();
   const { session, user, ready, openAuth } = useAuth();
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
   const [address, setAddress] = useState('');
+  const [pin, setPin] = useState(savedPin);
   const [note, setNote] = useState('');
   const [country, setCountry] = useState('IN');
   const [method, setMethod] = useState<PaymentMethod>('cod');
@@ -74,7 +79,10 @@ export default function Checkout() {
         if (!p) return;
         setName((v) => v || p.full_name);
         setPhone((v) => v || p.phone);
-        setAddress((v) => v || p.address);
+        // Saved addresses end with the pincode; it has its own box here.
+        const saved = /^(.*?)[\s,-]*([1-9]\d{5})\s*$/s.exec(p.address);
+        setAddress((v) => v || (saved ? saved[1] : p.address));
+        if (saved) setPin((v) => v || saved[2]);
         if (p.phone.startsWith('+')) {
           const match = COUNTRIES.filter((c) => c.code !== 'IN').find((c) => p.phone.startsWith(c.dial));
           if (match) setCountry((v) => (v === 'IN' ? match.code : v));
@@ -170,8 +178,10 @@ export default function Checkout() {
       return setError(
         abroad
           ? 'Please enter your full address: house/flat, street, city, postcode.'
-          : 'Please enter your full delivery address (house, street, area, pincode).',
+          : 'Please enter your full delivery address (house, street, area, city).',
       );
+    if (!abroad && !deliveryFor(pin)) return setError('Please enter your 6-digit pincode.');
+    if (hasSoldOut) return setError('A piece in your bag has sold out. Please remove it to go on.');
     if (method === 'online' && !onlineReady)
       return setError('Online payment is not available right now. Please message us on WhatsApp to order.');
 
@@ -187,7 +197,11 @@ export default function Checkout() {
       const { order, checkout, payment_error } = await api.placeOrder({
         customer_name: name.trim(),
         phone: phoneOut,
-        address: abroad ? `${address.trim()}, ${countryName(country)}` : address.trim(),
+        address: abroad
+          ? `${address.trim()}, ${countryName(country)}`
+          : address.includes(pin)
+            ? address.trim()
+            : `${address.trim()}, ${pin}`,
         // Which channel brought this customer (Instagram, a QR poster, a WhatsApp share…)
         // lands in the order note, so the owner can see what marketing works.
         note: [note.trim(), getSource() && `[Source: ${getSource()}]`].filter(Boolean).join(' ').slice(0, 500),
@@ -196,6 +210,8 @@ export default function Checkout() {
         items: items.map((i) => ({ product_id: i.product.id, qty: i.qty, size: i.size })),
       });
       // The order is saved now (paid or not), so the bag can go.
+      rememberOrder(order);
+      if (!abroad) rememberPin(pin);
       clear();
       if (method !== 'online') {
         finish(order);
@@ -224,6 +240,11 @@ export default function Checkout() {
           <Link className="brand" to="/">
             Numera<small>Batla House · Delhi</small>
           </Link>
+          {items.length > 0 && !placed && !unpaid && (
+            <Link className="text-link" to="/shop">
+              Keep shopping
+            </Link>
+          )}
         </div>
       </header>
 
@@ -278,7 +299,7 @@ export default function Checkout() {
             <Link className="btn btn-outline-dark" to={`/order/${placed.id}`}>
               Track this order
             </Link>
-            <Link className="btn btn-outline-dark" to="/">
+            <Link className="btn btn-outline-dark" to="/shop">
               Continue shopping
             </Link>
             <p className="summary-note">
@@ -321,7 +342,7 @@ export default function Checkout() {
           <section className="checkout-panel checkout-empty">
             <h1>Your bag is empty</h1>
             <p>Browse the collection and add something you love.</p>
-            <Link className="btn btn-gold" to="/">
+            <Link className="btn btn-gold" to="/shop">
               Back to the collection
             </Link>
           </section>
@@ -385,13 +406,31 @@ export default function Checkout() {
                     placeholder={
                       abroad
                         ? 'House/flat, street, city, state/region, postcode'
-                        : 'House no., street, area, landmark, city, pincode'
+                        : 'House no., street, area, landmark, city'
                     }
                     rows={3}
                     autoComplete="street-address"
                     required
                   />
                 </label>
+                {!abroad && (
+                  <label>
+                    Pincode{' '}
+                    {deliveryFor(pin) && (
+                      <small>
+                        {deliveryFor(pin)!.title}. {deliveryFor(pin)!.note}
+                      </small>
+                    )}
+                    <input
+                      value={pin}
+                      onChange={(e) => setPin(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                      placeholder="6-digit pincode"
+                      inputMode="numeric"
+                      autoComplete="postal-code"
+                      required
+                    />
+                  </label>
+                )}
                 <label>
                   Note for us <small>Optional — size, colour preference, delivery time…</small>
                   <textarea
@@ -448,7 +487,11 @@ export default function Checkout() {
                   )}
                 </fieldset>
 
-                {error && <p className="form-error">{error}</p>}
+                {error && (
+                  <p className="form-error" role="alert">
+                    {error}
+                  </p>
+                )}
                 <button className="btn-main" disabled={sending || (abroad && !onlineReady)}>
                   {sending
                     ? method === 'online'
@@ -459,15 +502,20 @@ export default function Checkout() {
                       : `Place order · ${inr(total)}`}
                 </button>
                 <p className="checkout-trust">
-                  ✦ {method === 'online' ? 'Secure payment by Razorpay' : 'Nothing charged now'} · ✦ We
-                  confirm on call/WhatsApp · ✦ 7-day returns if it is not as shown
+                  {method === 'online' ? 'Secure payment by Razorpay' : 'Nothing charged now'}. We confirm by call or
+                  WhatsApp. 7-day returns if it is not as shown.
                 </p>
                 <PolicyLinks />
               </form>
             </section>
 
             <aside className="checkout-panel checkout-summary">
-              <h2>Your bag</h2>
+              <h2>
+                Your bag{' '}
+                <button type="button" className="link-btn" onClick={openCart}>
+                  Change
+                </button>
+              </h2>
               {items.map(({ product: p, qty, size }) => (
                 <div key={`${p.id}::${size ?? ''}`} className="summary-row">
                   {p.image_url ? (
@@ -480,6 +528,7 @@ export default function Checkout() {
                     <span className="summary-meta">
                       {size ? `Size ${size} · ` : ''}Qty {qty}
                     </span>
+                    {lineOut(p, size) && <span className="form-error">Sold out</span>}
                   </div>
                   <span className="summary-price">{inr(Number(p.price) * qty)}</span>
                 </div>

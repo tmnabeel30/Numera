@@ -4,8 +4,9 @@ import { Order, OrderStatus, Profile } from '../types';
 import { api } from '../lib/api';
 import { useAuth } from '../lib/auth';
 import { orderCode } from '../lib/whatsapp';
+import { deviceOrders } from '../lib/myOrders';
 import { paymentLine, RETURN_STATUS_LABELS } from '../lib/orderInfo';
-import PolicyLinks from '../components/PolicyLinks';
+import Page from '../components/Page';
 
 const inr = (n: number) => `₹${Number(n).toLocaleString('en-IN')}`;
 
@@ -59,21 +60,14 @@ export default function Account() {
       .catch(() => setStatus('error'));
   }, [ready, session, attempt]);
 
+  const guestOrders = deviceOrders();
   const displayName =
     profile?.full_name || (user?.user_metadata?.full_name as string | undefined) || '';
 
   return (
-    <div className="checkout-shell">
-      <header className="site-header">
-        <div className="wrap">
-          <Link className="brand" to="/">
-            Numera<small>Batla House · Delhi</small>
-          </Link>
-        </div>
-      </header>
-
-      <main className="wrap checkout-wrap account-wrap">
+    <Page className="wrap checkout-wrap account-wrap">
         {!ready ? null : !session ? (
+          <>
           <section className="checkout-panel checkout-empty">
             <h1>My account</h1>
             <p>Log in to see your orders and saved delivery details.</p>
@@ -84,6 +78,26 @@ export default function Account() {
               Back to the collection
             </Link>
           </section>
+          <section className="checkout-panel">
+            <h2>Ordered without an account?</h2>
+            {guestOrders.length === 0 ? (
+              <p className="hint">
+                Orders placed on this phone or computer show up here. Ordered somewhere else? Open the link from
+                your order confirmation, or message us with your name and number.
+              </p>
+            ) : (
+              <div className="account-orders">
+                {guestOrders.map((o) => (
+                  <Link key={o.id} className="device-order" to={`/order/${o.id}`}>
+                    <b>#{o.id.slice(0, 8).toUpperCase()}</b>
+                    <span>{when(o.at)}</span>
+                    <span>{inr(o.total)}</span>
+                  </Link>
+                ))}
+              </div>
+            )}
+          </section>
+          </>
         ) : (
           <>
             <div className="account-head">
@@ -180,10 +194,8 @@ export default function Account() {
                 })}
               </div>
             </section>
-            <PolicyLinks />
           </>
         )}
-      </main>
-    </div>
+    </Page>
   );
 }

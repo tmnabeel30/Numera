@@ -1,1 +1,47 @@
-{"framework":"vite","buildCommand":"npm run build","outputDirectory":"dist","rewrites":[{"source":"/sitemap.xml","destination":"https://numera-w3lb.onrender.com/sitemap.xml"},{"source":"/(.*)","destination":"/index.html"}]}
+{
+  "framework": "vite",
+  "buildCommand": "npm run build",
+  "outputDirectory": "dist",
+  "rewrites": [
+    {
+      "source": "/sitemap.xml",
+      "destination": "https://numera-w3lb.onrender.com/sitemap.xml"
+    },
+    {
+      "source": "/(.*)",
+      "destination": "/index.html"
+    }
+  ],
+  "images": {
+    "sizes": [
+      384,
+      640,
+      1080
+    ],
+    "qualities": [
+      75
+    ],
+    "minimumCacheTTL": 2678400,
+    "formats": [
+      "image/webp"
+    ],
+    "remotePatterns": [
+      {
+        "protocol": "https",
+        "hostname": "^bdpbomurhaaoklzkuuqs\\.supabase\\.co$",
+        "pathname": "^/storage/v1/object/public/.*$"
+      }
+    ]
+  },
+  "headers": [
+    {
+      "source": "/lookbook/(.*)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=2592000"
+        }
+      ]
+    }
+  ]
+}

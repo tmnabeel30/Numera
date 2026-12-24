@@ -28,3 +28,29 @@ export function allSizesOut(p: Product): boolean {
   const sizes = Array.isArray(p.sizes) ? p.sizes : [];
   return sizes.length > 0 && sizes.every((s) => sizeOut(p, s));
 }
+
+/** Names typed in capitals read as shouting on a card: show them in title case. */
+export function tidyName(name: string): string {
+  const n = name.trim();
+  if (n !== n.toUpperCase() || !/[A-Z]{4}/.test(n)) return n;
+  return n.toLowerCase().replace(/(^|[\s\-(&/])([a-z])/g, (_m, before: string, letter: string) => before + letter.toUpperCase());
+}
+
+/** Whole-number discount for the sale badge (rounded down, so it never overstates). */
+export function percentOff(p: Product): number {
+  if (!onSale(p)) return 0;
+  return Math.max(1, Math.floor((1 - Number(p.price) / Number(p.original_price)) * 100));
+}
+
+/** Not orderable: the piece, the chosen size, or every size is gone. */
+export function lineOut(p: Product, size?: string): boolean {
+  return p.sold_out || allSizesOut(p) || (size ? sizeOut(p, size) : false) || stockLeft(p, size) === 0;
+}
+
+/** Pieces left for a size, or null when the shop isn't counting this one. */
+export function stockLeft(p: Product, size?: string | null): number | null {
+  if (!p.stock || Object.keys(p.stock).length === 0) return null;
+  const key = sizesOf(p).length > 0 ? size : '_';
+  if (!key || p.stock[key] === undefined) return null;
+  return Number(p.stock[key]);
+}

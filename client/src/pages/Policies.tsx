@@ -1,16 +1,16 @@
 import { useEffect } from 'react';
-import { Link, useLocation } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { config } from '../config';
 import { waLink, GENERAL_MSG } from '../lib/whatsapp';
+import Page from '../components/Page';
 
-const UPDATED = '20 December 2026';
+const UPDATED = '25 December 2026';
 
 /**
  * Store policies — returns, shipping, cancellation, privacy, terms, contact.
  * Payment gateways check these exist before approving the account.
  */
 export default function Policies() {
-  const { hash } = useLocation();
   const phone = `+${config.whatsappNumber.replace(/^(\d{2})(\d{5})(\d{5})$/, '$1 $2 $3')}`;
 
   useEffect(() => {
@@ -21,23 +21,8 @@ export default function Policies() {
     };
   }, []);
 
-  useEffect(() => {
-    const el = hash ? document.getElementById(hash.slice(1)) : null;
-    if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    else window.scrollTo({ top: 0 });
-  }, [hash]);
-
   return (
-    <div className="checkout-shell">
-      <header className="site-header">
-        <div className="wrap">
-          <Link className="brand" to="/">
-            Numera<small>Batla House · Delhi</small>
-          </Link>
-        </div>
-      </header>
-
-      <main className="wrap checkout-wrap policy-wrap">
+    <Page className="wrap checkout-wrap policy-wrap">
         <section className="checkout-panel policy">
           <h1>Policies</h1>
           <p className="checkout-sub">
@@ -151,7 +136,10 @@ export default function Policies() {
               Prices and availability can change. Every order is confirmed by us; if a piece turns
               out to be unavailable after you pay, we refund you in full.
             </li>
-            <li>Product photos show the actual piece or the same design; see the return policy for how we handle differences.</li>
+            <li>
+              Product photos show the actual piece or the same design, and some show it on a computer-generated
+              model; see the return policy for how we handle differences.
+            </li>
             <li>Please give a correct phone number and address - we cannot be responsible for delays caused by wrong details.</li>
             <li>These terms follow the laws of India; any dispute is subject to the courts of New Delhi.</li>
           </ul>
@@ -175,7 +163,6 @@ export default function Policies() {
             </Link>
           </p>
         </section>
-      </main>
-    </div>
+    </Page>
   );
 }

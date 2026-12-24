@@ -82,6 +82,7 @@ export function orderMsg(order: Order): string {
     `${lines.join('\n')}\n` +
     `💰 Total: ₹${Number(order.total).toLocaleString('en-IN')} ${order.payment_status === 'paid' ? '(paid online)' : '(pay on delivery)'}\n\n` +
     `📍 ${order.address}\n` +
-    `— ${order.customer_name}`
+    `— ${order.customer_name}\n\n` +
+    `Track it here: ${config.siteUrl || window.location.origin}/order/${order.id}`
   );
 }

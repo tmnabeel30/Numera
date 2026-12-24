@@ -1,11 +1,13 @@
 import { useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { useCart } from '../lib/cart';
+import { lineOut } from '../lib/product';
 
 const inr = (n: number) => `₹${n.toLocaleString('en-IN')}`;
 
 export default function CartDrawer() {
-  const { items, subtotal, isOpen, setQty, remove, closeCart } = useCart();
+  const { items, subtotal, hasSoldOut, isOpen, setQty, remove, closeCart } = useCart();
   const navigate = useNavigate();
 
   useEffect(() => {
@@ -45,11 +47,7 @@ export default function CartDrawer() {
               className="btn btn-gold"
               onClick={() => {
                 closeCart();
-                navigate('/');
-                setTimeout(
-                  () => document.getElementById('collection')?.scrollIntoView({ behavior: 'smooth' }),
-                  50,
-                );
+                navigate('/shop');
               }}
             >
               Browse the collection
@@ -61,16 +59,19 @@ export default function CartDrawer() {
               {items.map(({ product: p, qty, size }) => (
                 <div key={`${p.id}::${size ?? ''}`} className="drawer-item">
                   {p.image_url ? (
-                    <img className="drawer-thumb" src={p.image_url} alt="" />
+                    <img className="drawer-thumb" src={p.image_url} alt="" loading="lazy" />
                   ) : (
                     <div className="drawer-thumb drawer-thumb-empty">N</div>
                   )}
                   <div className="drawer-item-info">
-                    <div className="drawer-item-name">{p.name}</div>
+                    <Link className="drawer-item-name" to={`/p/${p.id}`} onClick={closeCart}>
+                      {p.name}
+                    </Link>
                     <div className="drawer-item-price">
                       {inr(Number(p.price))}
                       {size && <span className="drawer-item-size"> · Size {size}</span>}
                     </div>
+                    {lineOut(p, size) && <p className="form-error">Sold out. Please remove it to go on.</p>}
                     <div className="drawer-item-row">
                       <div className="qty-stepper" aria-label={`Quantity of ${p.name}`}>
                         <button onClick={() => setQty(p.id, size, qty - 1)} aria-label="Decrease">
@@ -98,12 +99,16 @@ export default function CartDrawer() {
               <p className="drawer-note">Pay online or on delivery · Free delivery in Delhi · We ship worldwide</p>
               <button
                 className="btn btn-gold drawer-checkout"
+                disabled={hasSoldOut}
                 onClick={() => {
                   closeCart();
                   navigate('/checkout');
                 }}
               >
-                Proceed to checkout
+                Check out
+              </button>
+              <button className="link-btn drawer-continue" onClick={closeCart}>
+                Continue shopping
               </button>
             </div>
           </>

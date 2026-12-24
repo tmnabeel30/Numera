@@ -2,6 +2,7 @@ import { useEffect, useState, FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../lib/auth';
+import Page from '../components/Page';
 
 type Stage = 'checking' | 'form' | 'done' | 'invalid';
 
@@ -63,16 +64,7 @@ export default function ResetPassword() {
   }
 
   return (
-    <div className="checkout-shell">
-      <header className="site-header">
-        <div className="wrap">
-          <Link className="brand" to="/">
-            Numera<small>Batla House · Delhi</small>
-          </Link>
-        </div>
-      </header>
-
-      <main className="wrap checkout-wrap">
+    <Page className="wrap checkout-wrap">
         <section className="checkout-panel reset-panel">
           {stage === 'checking' ? (
             <p className="reset-wait">Checking your reset link…</p>
@@ -133,7 +125,6 @@ export default function ResetPassword() {
             </>
           )}
         </section>
-      </main>
-    </div>
+    </Page>
   );
 }

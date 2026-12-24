@@ -8,7 +8,7 @@ import { waLink } from '../lib/whatsapp';
 import { inr, paymentLine, RETURN_REASON_LABELS, RETURN_STATUS_LABELS } from '../lib/orderInfo';
 import { countryName } from '../lib/countries';
 import WaIcon from '../components/WaIcon';
-import PolicyLinks from '../components/PolicyLinks';
+import Page from '../components/Page';
 
 const STATUS_COPY: Record<PublicOrder['status'], { label: string; note: string }> = {
   awaiting_payment: { label: 'Waiting for payment', note: 'Complete the payment to place this order.' },
@@ -119,16 +119,7 @@ export default function OrderPage() {
     order.status !== 'cancelled';
 
   return (
-    <div className="checkout-shell">
-      <header className="site-header">
-        <div className="wrap">
-          <Link className="brand" to="/">
-            Numera<small>Batla House · Delhi</small>
-          </Link>
-        </div>
-      </header>
-
-      <main className="wrap checkout-wrap account-wrap">
+    <Page className="wrap checkout-wrap account-wrap">
         <section className="checkout-panel">
           <h1>Order #{code}</h1>
           {loadError && (
@@ -151,6 +142,7 @@ export default function OrderPage() {
                   </span>
                 )}
               </div>
+              <OrderSteps order={order} />
               <p className="account-status-note">{info.note}</p>
               {message && <p className="form-ok">{message}</p>}
               {error && <p className="form-error">{error}</p>}
@@ -244,15 +236,28 @@ export default function OrderPage() {
                 >
                   <WaIcon size={18} /> Ask us on WhatsApp
                 </a>
-                <Link className="btn btn-outline-dark" to="/">
+                <Link className="btn btn-outline-dark" to="/shop">
                   Continue shopping
                 </Link>
               </div>
             </>
           )}
-          <PolicyLinks />
         </section>
-      </main>
-    </div>
+    </Page>
+  );
+}
+
+/** Where the order is: placed, confirmed, delivered. */
+function OrderSteps({ order }: { order: PublicOrder }) {
+  if (order.status === 'cancelled' || order.status === 'awaiting_payment') return null;
+  const at = { pending: 0, confirmed: 1, delivered: 2 }[order.status];
+  return (
+    <ol className="order-steps">
+      {['Placed', 'Confirmed', 'Delivered'].map((label, i) => (
+        <li key={label} className={i <= at ? 'is-done' : ''} aria-current={i === at ? 'step' : undefined}>
+          {label}
+        </li>
+      ))}
+    </ol>
   );
 }

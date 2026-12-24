@@ -1,4 +1,4 @@
-import { Category } from '../types';
+import { Category, Product } from '../types';
 
 /**
  * Everything the storefront knows about a category: its label, its own
@@ -164,3 +164,10 @@ export const HOME_DESCRIPTION =
 export const categoryBySlug = (slug?: string) => CATEGORIES.find((c) => c.slug === slug);
 export const categoryInfo = (key: string) => CATEGORIES.find((c) => c.key === key);
 export const categoryLabel = (key: string) => categoryInfo(key)?.label ?? 'Pakistani Suit';
+
+/** Types to offer: the main three always, the others once they have a piece. Types with stock come first. */
+export function shownTypes(products: Product[]): CategoryInfo[] {
+  const has = (c: CategoryInfo) => products.some((p) => p.category === c.key);
+  const inStock = (c: CategoryInfo) => products.some((p) => p.category === c.key && !p.sold_out);
+  return CATEGORIES.filter((c) => c.main || has(c)).sort((a, b) => Number(inStock(b)) - Number(inStock(a)));
+}
