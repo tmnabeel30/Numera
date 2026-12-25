@@ -495,4 +495,4 @@
 .star-pick label:has(input:focus-visible) { outline: 2px solid var(--gold); border-radius: 10px; }
 .star-pick em { margin-inline-start: 8px; font-style: normal; font-size: 0.95rem; }
 .account-wrap > * { max-width: 760px; margin-inline: auto; }
-.size-pick legend .link-btn { min-height: 40px; }
+.size-pick legend .link-btn { min-height: 40px; margin-block: -9px; }

@@ -360,8 +360,8 @@ export default function Checkout() {
                   <button type="button" className="link-btn" onClick={openAuth}>
                     Log in
                   </button>{' '}
-                  to track this order and skip typing your details next time — or just continue as
-                  a guest below.
+                  to keep your orders in one place and skip typing your details next time, or just
+                  continue as a guest below.
                 </p>
               )}
               <form onSubmit={submit} noValidate>
